@@ -8,6 +8,16 @@ export default tseslint.config(
   tseslint.configs.recommended,
   prettier,
   {
+    languageOptions: {
+      globals: {
+        process: 'readonly',
+        fetch: 'readonly',
+        setInterval: 'readonly',
+        clearInterval: 'readonly',
+      },
+    },
+  },
+  {
     rules: {
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],

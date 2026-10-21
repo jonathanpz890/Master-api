@@ -30,7 +30,7 @@ const createTaskList = async (title: string, userId: any, projectId: any, color:
     type: 'project_tasks',
     icon: 'projects.png',
     fields: LIST_FIELDS,
-    settings: { viewType: 'list', colorTheme: color, checkable: true },
+    settings: { viewType: 'list', colorTheme: color, checkable: true, checklist: true },
   });
 
 const populateProject = (q: any) =>

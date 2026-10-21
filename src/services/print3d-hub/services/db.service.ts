@@ -1,3 +1,4 @@
+import type { ProductStudio } from '../models/productStudio';
 import mongoose from 'mongoose-print3d';
 import fs from 'fs';
 import path from 'path';
@@ -81,6 +82,9 @@ export interface ModelingRequest {
 }
 
 export interface Product {
+  studio?: ProductStudio;
+  hasPreview?: boolean;
+  previewKey?: 'magic-box' | null;
   id: string;
   slug: string;
   nameEn: string;
@@ -98,6 +102,8 @@ export interface Product {
 const DEFAULT_PRODUCTS: Omit<Product, 'id' | 'createdAt'>[] = [
   {
     slug: 'stash-box',
+    hasPreview: true,
+    previewKey: 'magic-box',
     nameEn: 'The Stash Box',
     nameHe: 'קופסת האחסון',
     descriptionEn: '',
@@ -581,6 +587,10 @@ export class DBService {
         await ProductModel.insertMany(DEFAULT_PRODUCTS);
         logger.info('Default products seeded successfully');
       }
+      await ProductModel.updateMany(
+        { slug: { $in: ['stash-box', 'magic-box'] }, hasPreview: { $exists: false } },
+        { $set: { hasPreview: true, previewKey: 'magic-box' } },
+      );
     } catch (error) {
       logger.error('Failed to connect to MongoDB', error);
       throw error;
@@ -824,6 +834,9 @@ export class DBService {
 
   private static mapProduct(doc: any): Product {
     return {
+      studio: doc.studio,
+      hasPreview: Boolean(doc.hasPreview),
+      previewKey: doc.previewKey || null,
       id: doc._id.toString(),
       slug: doc.slug,
       nameEn: doc.nameEn,

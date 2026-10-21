@@ -1,3 +1,7 @@
+import {
+  createProductInquiry,
+  getProductInquiries,
+} from '../controllers/product-inquiries.controller';
 import { Router } from 'express';
 import {
   checkAuth,
@@ -40,7 +44,15 @@ const loginLimiter = rateLimit({
   message: { error: 'Too many login attempts. Try again later.' },
 });
 
+const productInquiryLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 // Public endpoints
+router.post('/product-inquiries', productInquiryLimiter, createProductInquiry);
 router.post('/auth/login', loginLimiter, loginAdminController);
 router.post('/orders', addOrderController); // Public order creation from quote page
 router.get('/filaments', getFilamentsController); // Public query of active stock filaments
@@ -49,6 +61,7 @@ router.post('/modeling-requests', addModelingRequestController); // Public model
 router.get('/products', getProductsController);
 
 // Login protected administration endpoints
+router.get('/product-inquiries', checkAuth, getProductInquiries);
 router.post('/upload/image', checkAuth, imageUpload.single('file'), uploadImageController);
 router.get('/orders', checkAuth, getOrdersController);
 router.get('/products/admin/all', checkAuth, getAdminProductsController);

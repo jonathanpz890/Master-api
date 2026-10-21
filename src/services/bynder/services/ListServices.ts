@@ -195,36 +195,29 @@ export const deleteListEntry = async (req: Request, res: Response): Promise<void
 export const updateListEntry = async (req: Request, res: Response): Promise<void> => {
   try {
     const { listId, entryId } = req.params;
-    const { update } = req.body;
+    const { update = {} } = req.body;
     const userId = (req.user as any)._id;
 
-    delete update._id;
-    delete update.id;
-
-    const setFields: Record<string, any> = { 'entries.$[entry].updatedAt': new Date() };
-    for (const [k, v] of Object.entries(update)) {
-      setFields[`entries.$[entry].${k}`] = v;
-    }
-
-    let entryObjectId: mongoose.Types.ObjectId | undefined;
-    try {
-      entryObjectId = new mongoose.Types.ObjectId(entryId);
-    } catch (_) {}
-
-    const arrayFilter = entryObjectId
-      ? [{ $or: [{ 'entry._id': entryObjectId }, { 'entry.id': entryId }] }]
-      : [{ 'entry.id': entryId }];
-
-    const list = await List.findOneAndUpdate(
-      { _id: listId, userId },
-      { $set: setFields },
-      { arrayFilters: arrayFilter, new: true },
-    );
+    const { list, entryIndex, entry } = await findListAndEntry(listId, userId, entryId);
 
     if (!list) {
       res.status(404).json({ message: 'List or entry not found' });
       return;
     }
+
+    if (entryIndex === -1 || !entry) {
+      res.status(404).json({ message: 'List entry not found' });
+      return;
+    }
+
+    const { _id, id, ...safeUpdate } = update;
+    list.entries[entryIndex] = {
+      ...(typeof (entry as any).toObject === 'function' ? (entry as any).toObject() : entry),
+      ...safeUpdate,
+      updatedAt: new Date(),
+    };
+    list.markModified('entries');
+    await list.save();
 
     res.status(200).json({ list });
   } catch (error: any) {

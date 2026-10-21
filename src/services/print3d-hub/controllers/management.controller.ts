@@ -1,3 +1,4 @@
+import { validateStudio } from '../models/productStudio';
 import { Request, Response } from 'express';
 import { DBService } from '../services/db.service';
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
@@ -130,40 +131,42 @@ export const addOrderController = async (req: Request, res: Response): Promise<v
     PETG: { rate: 0.18, density: 1.27 },
     TPU: { rate: 0.26, density: 1.21 },
   };
-  const authoritativeModels = await Promise.all(models.map(async (model: any) => {
-    const job = await getSliceJob(model?.fileKey);
-    const material = typeof model?.material === 'string' ? model.material.toUpperCase() : '';
-    const quantity = Number(model?.quantity);
-    if (
-      !job ||
-      !rates[material] ||
-      !Number.isInteger(quantity) ||
-      quantity < 1 ||
-      quantity > 100 ||
-      job.material !== material ||
-      job.fileKey !== model.fileKey
-    )
-      return null;
-    const costs = rates[material];
-    const unitPrice =
-      7 + job.weightg * (costs.rate / costs.density) + (job.timeSeconds / 3600) * 0.9;
-    return {
-      name: typeof model.name === 'string' ? model.name.slice(0, 255) : 'Untitled model',
-      size: Number.isFinite(Number(model.size)) ? Number(model.size) : 0,
-      material,
-      color:
-        typeof model.color === 'string' && /^#[0-9a-f]{6}$/i.test(model.color)
-          ? model.color
-          : '#111827',
-      infill: job.infillDensity,
-      layerHeight: job.layerHeight,
-      quantity,
-      weightg: job.weightg,
-      timeSeconds: job.timeSeconds,
-      price: Number((unitPrice * quantity).toFixed(2)),
-      fileKey: job.fileKey,
-    };
-  }));
+  const authoritativeModels = await Promise.all(
+    models.map(async (model: any) => {
+      const job = await getSliceJob(model?.fileKey);
+      const material = typeof model?.material === 'string' ? model.material.toUpperCase() : '';
+      const quantity = Number(model?.quantity);
+      if (
+        !job ||
+        !rates[material] ||
+        !Number.isInteger(quantity) ||
+        quantity < 1 ||
+        quantity > 100 ||
+        job.material !== material ||
+        job.fileKey !== model.fileKey
+      )
+        return null;
+      const costs = rates[material];
+      const unitPrice =
+        7 + job.weightg * (costs.rate / costs.density) + (job.timeSeconds / 3600) * 0.9;
+      return {
+        name: typeof model.name === 'string' ? model.name.slice(0, 255) : 'Untitled model',
+        size: Number.isFinite(Number(model.size)) ? Number(model.size) : 0,
+        material,
+        color:
+          typeof model.color === 'string' && /^#[0-9a-f]{6}$/i.test(model.color)
+            ? model.color
+            : '#111827',
+        infill: job.infillDensity,
+        layerHeight: job.layerHeight,
+        quantity,
+        weightg: job.weightg,
+        timeSeconds: job.timeSeconds,
+        price: Number((unitPrice * quantity).toFixed(2)),
+        fileKey: job.fileKey,
+      };
+    }),
+  );
   if (authoritativeModels.some((model: any) => model === null)) {
     res.status(400).json({ error: 'Each order model must reference a recent completed slice job' });
     return;
@@ -488,6 +491,26 @@ export const getProductController = async (req: Request, res: Response): Promise
 };
 
 export const addProductController = async (req: Request, res: Response): Promise<void> => {
+  if (
+    (req.body.hasPreview !== undefined && typeof req.body.hasPreview !== 'boolean') ||
+    (req.body.previewKey !== undefined &&
+      req.body.previewKey !== null &&
+      req.body.previewKey !== 'magic-box')
+  ) {
+    res.status(400).json({ error: 'Invalid product preview configuration' });
+    return;
+  }
+  if (req.body.hasPreview && req.body.previewKey !== 'magic-box') {
+    res.status(400).json({ error: 'Choose a preview component before enabling the preview' });
+    return;
+  }
+
+  if (req.body.studio !== undefined && !validateStudio(req.body.studio)) {
+    res
+      .status(400)
+      .json({ error: 'Invalid 3D studio settings: check presets, part movements, and hex colors' });
+    return;
+  }
   const {
     nameEn,
     nameHe,
@@ -514,6 +537,9 @@ export const addProductController = async (req: Request, res: Response): Promise
   }
   try {
     const product = await DBService.addProduct({
+      hasPreview: req.body.hasPreview ?? false,
+      previewKey: req.body.previewKey ?? null,
+      studio: req.body.studio,
       slug,
       nameEn: nameEn.trim(),
       nameHe: nameHe.trim(),
@@ -528,16 +554,45 @@ export const addProductController = async (req: Request, res: Response): Promise
     res.status(201).json({ success: true, data: product });
   } catch (error: any) {
     const status = error?.code === 11000 ? 409 : 500;
-    res.status(status).json({
-      error: status === 409 ? 'A product with this slug already exists' : 'Failed to add product',
-      message: error.message,
-    });
+    res
+      .status(status)
+      .json({
+        error: status === 409 ? 'A product with this slug already exists' : 'Failed to add product',
+        message: error.message,
+      });
   }
 };
 
 export const updateProductController = async (req: Request, res: Response): Promise<void> => {
+  if (req.body.hasPreview === true && req.body.previewKey !== 'magic-box') {
+    res.status(400).json({ error: 'Choose a preview component before enabling the preview' });
+    return;
+  }
+  if (
+    (req.body.hasPreview !== undefined && typeof req.body.hasPreview !== 'boolean') ||
+    (req.body.previewKey !== undefined &&
+      req.body.previewKey !== null &&
+      req.body.previewKey !== 'magic-box')
+  ) {
+    res.status(400).json({ error: 'Invalid product preview configuration' });
+    return;
+  }
+
   const updates: Record<string, unknown> = {};
+  if (req.body.studio !== undefined) {
+    if (!validateStudio(req.body.studio)) {
+      res
+        .status(400)
+        .json({
+          error: 'Invalid 3D studio settings: check presets, part movements, and hex colors',
+        });
+      return;
+    }
+    updates.studio = req.body.studio;
+  }
   for (const key of [
+    'hasPreview',
+    'previewKey',
     'nameEn',
     'nameHe',
     'descriptionEn',
@@ -564,6 +619,7 @@ export const updateProductController = async (req: Request, res: Response): Prom
     }
     updates.slug = slug;
   }
+  if (updates.previewKey === null) updates.hasPreview = false;
   try {
     const product = await DBService.updateProduct(req.params.id, updates as any);
     if (!product) {
@@ -573,11 +629,13 @@ export const updateProductController = async (req: Request, res: Response): Prom
     res.status(200).json({ success: true, data: product });
   } catch (error: any) {
     const status = error?.code === 11000 ? 409 : 500;
-    res.status(status).json({
-      error:
-        status === 409 ? 'A product with this slug already exists' : 'Failed to update product',
-      message: error.message,
-    });
+    res
+      .status(status)
+      .json({
+        error:
+          status === 409 ? 'A product with this slug already exists' : 'Failed to update product',
+        message: error.message,
+      });
   }
 };
 

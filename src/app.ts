@@ -21,7 +21,7 @@ export interface AppOptions {
 }
 
 const escapeHtml = (value: string): string =>
-  value.replace(/[&<>'\"]/g, (character) => {
+  value.replace(/[&<>'"]/g, (character) => {
     const entities: Record<string, string> = {
       '&': '&amp;',
       '<': '&lt;',

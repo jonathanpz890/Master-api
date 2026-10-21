@@ -23,7 +23,7 @@ describe('application', () => {
     expect(response.status).toBe(200);
     expect(response.headers['content-type']).toContain('text/html');
     expect(response.text).toContain('Microserver API');
-    expect(response.text).toContain('Health check');
+    expect(response.text).toContain('href="/health"');
   });
 
   it('allows the public Blueprint site to call Blueprint API routes', async () => {

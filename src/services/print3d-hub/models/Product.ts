@@ -1,6 +1,10 @@
+import type { ProductStudio } from './productStudio';
 import mongoose, { Schema, Document } from 'mongoose-print3d';
 
 export interface IProduct extends Document {
+  studio?: ProductStudio;
+  hasPreview: boolean;
+  previewKey: 'magic-box' | null;
   slug: string;
   nameEn: string;
   nameHe: string;
@@ -28,6 +32,9 @@ const ProductSchema: Schema = new Schema({
   descriptionHe: { type: String, default: '', maxlength: 2000 },
   categoryEn: { type: String, default: 'Organization', maxlength: 80 },
   categoryHe: { type: String, default: 'ארגון', maxlength: 80 },
+  studio: { type: Schema.Types.Mixed, default: undefined },
+  hasPreview: { type: Boolean, default: false },
+  previewKey: { type: String, enum: ['magic-box', null], default: null },
   imageUrl: { type: String, default: '', maxlength: 2048 },
   active: { type: Boolean, default: true, index: true },
   sortOrder: { type: Number, default: 0, index: true },
