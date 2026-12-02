@@ -49,15 +49,32 @@ const productInquiryLimiter = rateLimit({
   max: 15,
   standardHeaders: true,
   legacyHeaders: false,
+  message: { error: 'Too many inquiry requests. Try again later.' },
+});
+
+const orderLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many order requests. Try again later.' },
+});
+
+const modelingRequestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many modeling request submissions. Try again later.' },
 });
 
 // Public endpoints
 router.post('/product-inquiries', productInquiryLimiter, createProductInquiry);
 router.post('/auth/login', loginLimiter, loginAdminController);
-router.post('/orders', addOrderController); // Public order creation from quote page
+router.post('/orders', orderLimiter, addOrderController); // Public order creation from quote page
 router.get('/filaments', getFilamentsController); // Public query of active stock filaments
 router.get('/gallery', getGalleryController); // Public query of gallery items
-router.post('/modeling-requests', addModelingRequestController); // Public modeling request submission
+router.post('/modeling-requests', modelingRequestLimiter, addModelingRequestController); // Public modeling request submission
 router.get('/products', getProductsController);
 
 // Login protected administration endpoints

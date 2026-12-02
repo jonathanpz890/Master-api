@@ -98,6 +98,15 @@ namespaces stay available.
 
 ## Configuration and data isolation
 
+The API trusts one reverse-proxy hop by default in production so request limits
+use each visitor's forwarded client IP on DigitalOcean App Platform. Local
+development trusts no proxy. Set `TRUST_PROXY_HOPS` only to the number of
+trusted proxies directly in front of the app; do not enable unrestricted proxy
+trust. The shared API limit is 1,000 requests per client IP per 15 minutes, with
+lower route-specific limits for login, orders, modeling requests, inquiries,
+and slicing. Rate-limit responses use JSON so browser clients can display them
+safely.
+
 The root `.env` uses namespaced variables—`BLUEPRINT_*`, `BYNDER_*`, and
 `BINGORY_*`—so credentials and database URIs cannot collide. The three Mongoose
 clients are isolated inside the process. Point each URI at a different MongoDB
