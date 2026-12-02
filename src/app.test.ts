@@ -38,6 +38,17 @@ describe('application', () => {
     );
   });
 
+  it('returns rate-limit errors as structured JSON', async () => {
+    const response = await request(createApp({ apiRateLimit: 0 })).get('/api/v1');
+
+    expect(response.status).toBe(429);
+    expect(response.headers['content-type']).toContain('application/json');
+    expect(response.body).toEqual({
+      error: 'Too many requests, please try again later.',
+      code: 'RATE_LIMIT_EXCEEDED',
+    });
+  });
+
   it('reports not ready while graceful shutdown is in progress', async () => {
     const response = await request(createApp({ isReady: () => false })).get('/health/ready');
 

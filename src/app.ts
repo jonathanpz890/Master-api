@@ -18,6 +18,7 @@ import { createV1Router } from './routes/v1.router.js';
 export interface AppOptions {
   isReady?: () => boolean;
   getReadiness?: () => Readiness;
+  apiRateLimit?: number;
 }
 
 const escapeHtml = (value: string): string =>
@@ -118,11 +119,12 @@ const createHomePage = ({
 export const createApp = ({
   isReady = () => true,
   getReadiness,
+  apiRateLimit = env.NODE_ENV === 'production' ? 1_000 : 10_000,
 }: AppOptions = {}): express.Express => {
   const app = express();
 
   app.disable('x-powered-by');
-  app.set('trust proxy', env.TRUST_PROXY);
+  app.set('trust proxy', env.TRUST_PROXY_HOPS);
   app.use(requestContext);
   app.use(requestLogger);
   app.use(helmet());
@@ -156,8 +158,9 @@ export const createApp = ({
       standardHeaders: 'draft-8',
       legacyHeaders: false,
       // Local frontends can issue several duplicate requests during hot reload.
-      // Keep production protected without making development testing unusable.
-      limit: env.NODE_ENV === 'production' ? 100 : 10_000,
+      // Leave room for normal browsing, analytics, and model configuration
+      // while route-specific limits protect expensive and sensitive actions.
+      limit: apiRateLimit,
       windowMs: 15 * 60 * 1000,
       handler: (request, response, _next, options) => {
         logger.warn('API rate limit exceeded', {
@@ -166,7 +169,10 @@ export const createApp = ({
           path: request.path,
           statusCode: options.statusCode,
         });
-        response.status(options.statusCode).send(options.message);
+        response.status(options.statusCode).json({
+          error: options.message,
+          code: 'RATE_LIMIT_EXCEEDED',
+        });
       },
     }),
   );
