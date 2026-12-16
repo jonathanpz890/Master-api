@@ -1,7 +1,8 @@
 import {checkHourglass, getReadiness} from '../../lib/service-readiness.js';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { MongoMemoryReplSet } from 'mongodb-memory-server-core';
-import express from 'express';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
 import request from 'supertest';
 import { createApp } from '../../app.js';
 import { users, rows, database, fresh, hash } from './model.js';
@@ -43,7 +44,7 @@ vi.mock('firebase-admin/auth', () => ({
   }),
 }));
 let repl: MongoMemoryReplSet;
-const app = express();
+const app = createServer();
 const api = (uid: string) => {
   const send = (method: 'post' | 'get' | 'delete' | 'patch', path: string) =>
     request(app)
@@ -72,9 +73,12 @@ beforeAll(async () => {
     }),
   }))
     vi.stubEnv(k, v);
-  app.use(createApp());
+  app.on('request', createApp());
+  app.listen(0, '127.0.0.1');
+  await once(app, 'listening');
 }, 60000);
 afterAll(async () => {
+  if (app.listening) await new Promise<void>((resolve) => app.close(() => resolve()));
   if (repl) {
     await (await database()).client.close();
     await repl.stop();
