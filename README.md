@@ -118,3 +118,17 @@ also requires Bambu Studio at `BLUEPRINT_BAMBU_STUDIO_PATH`.
 ### Hourglass Sand Sort
 
 See [Hourglass setup and Unity integration](documentation.md) for the isolated MongoDB database, Firebase identity, migration and provider setup.
+
+### Request logs
+
+In **Activity**, click any request to inspect its ordered timeline, request ID,
+status, duration and diagnostic details. Filter by response class, request ID
+or error code. The timeline can show warnings and errors only, with expandable
+stack frames where an exception was recorded.
+
+Each instance retains the latest 150 completed app requests in memory, with up
+to 40 entries per request. A restart clears history. The dashboard captures
+request-scoped application logs and JSON error codes, independently of console
+verbosity (debug entries require debug or trace logging). It does not import
+historical console output or unrelated background logs. Only selected metadata
+is included. Keep credentials and private content out of log messages.

@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { logger } from 'mnemonix';
+import { logger } from '../../../lib/logger.js';
 
 // Define the mock database for offline fallback
 const MOCK_MODELS = [

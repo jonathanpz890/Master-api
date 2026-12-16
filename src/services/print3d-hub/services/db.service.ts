@@ -9,7 +9,7 @@ import OrderModel from '../models/Order';
 import ModelingRequestModel from '../models/ModelingRequest';
 import AnalyticsEventModel, { AnalyticsEventType } from '../models/AnalyticsEvent';
 import ProductModel from '../models/Product';
-import { logger } from 'mnemonix';
+import { logger } from '../../../lib/logger.js';
 
 export interface Order {
   id: string;

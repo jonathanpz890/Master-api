@@ -80,8 +80,10 @@ it('pauses only the selected endpoint and records templates without query or pat
 it('allows typed preferences and rejects credentials, nested updates and read-only edits', () => {
   const user = resources.bynder.User!;
   expect(
-    parseEdit(user, { 'settings.general.gradients': false, 'settings.general.mode': 'dark' })
-      .success,
+    parseEdit(user, {
+      'settings.general.gradients': false,
+      'settings.general.mode': 'dark',
+    }).success,
   ).toBe(true);
   for (const body of [
     { password: 'new' },
@@ -130,4 +132,98 @@ it('permits dashboard requests from the API itself and rejects other origins', a
   vi.stubEnv('DASHBOARD_KEY', key);
   expect((await client('same-origin')('/dashboard/api/overview')).status).toBe(200);
   expect((await client('cross-site')('/dashboard/api/overview')).status).toBe(403);
+});
+
+it('keeps concurrent failures separate and restricts details to the dashboard key', async () => {
+  vi.stubEnv('DASHBOARD_KEY', key);
+  const send = client();
+  vi.stubGlobal('fetch', async () => {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    throw new Error('Upstream failed Bearer testcredential');
+  });
+  try {
+    await Promise.all([
+      send('/api/v1/langory/dictionary/en/privateword?translations=true'),
+      send('/api/v1/langory/dictionary/invalid/privateword'),
+    ]);
+    const summary = await send('/dashboard/api/overview');
+    expect(summary.text).not.toMatch(
+      /Upstream failed|privateword|testcredential|HTTP request received/,
+    );
+    const recent = JSON.parse(summary.text).recent;
+    expect(recent).toHaveLength(2);
+    expect(recent[0].traceId).not.toBe(recent[1].traceId);
+    for (const row of recent) {
+      const url = '/dashboard/api/requests/' + row.traceId;
+      expect((await send(url, undefined, 'wrong')).status).toBe(401);
+      const response = await send(url);
+      expect(response.status).toBe(200);
+      expect(response.text).not.toMatch(/privateword|testcredential|test-only/);
+      const { trace, requestId } = JSON.parse(response.text);
+      expect(requestId).toBe(row.requestId);
+      expect(trace.entries).toHaveLength(row.logCount);
+      expect(trace.entries[0].message).toBe('HTTP request received');
+      expect(trace.entries.at(-1).details.statusCode).toBe(row.status);
+      if (row.status === 500) {
+        expect(response.text).toContain('Upstream failed');
+        expect(response.text).toContain('stack');
+        expect(response.text).not.toContain('Request validation failed');
+      } else {
+        expect(row.code).toBe('VALIDATION_ERROR');
+        expect(response.text).toContain('Request validation failed');
+        expect(response.text).not.toContain('Upstream failed');
+      }
+    }
+    expect((await send('/dashboard/api/requests/expired')).status).toBe(404);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+it('shows the Hourglass 503 code and diagnostics for a failed session', async () => {
+  vi.stubEnv('DASHBOARD_KEY', key);
+  vi.stubEnv('HOURGLASS_FIREBASE_PROJECT_ID', '');
+  const send = client();
+  expect((await send('/api/v1/hourglass-sand-sort/auth/session')).status).toBe(503);
+  const [row] = JSON.parse((await send('/dashboard/api/overview')).text).recent;
+  expect(row.code).toBe('HOURGLASS_AUTH_UNAVAILABLE');
+  const detail = await send('/dashboard/api/requests/' + row.traceId);
+  expect(detail.text).toContain('Hourglass request failed');
+  expect(detail.text).toContain('stack');
+  expect(detail.text).not.toContain('test-only');
+});
+
+it('bounds retained logs and keeps only safe diagnostic fields', async () => {
+  const { newTrace, requestLogs } = await import('../lib/request-logs.js');
+  const { channel } = await import('node:diagnostics_channel');
+  const sink = channel('atrium.request.log');
+  const trace = newTrace();
+  requestLogs.run(trace, () => {
+    sink.publish({ level: 'info', message: 'Start' });
+    sink.publish({
+      level: 'error',
+      message: 'Service failed',
+      metadata: {
+        error: new Error(
+          'Failed to connect to mongodb://operator:sensitiveTestMarker@localhost/db',
+        ),
+        password: 'sensitiveTestMarker',
+        query: 'sensitiveTestMarker',
+        body: { value: 'sensitiveTestMarker' },
+        cookie: 'sensitiveTestMarker',
+        headers: { authorization: 'sensitiveTestMarker' },
+      },
+    });
+    sink.publish({
+      level: 'error',
+      message: 'Authorization: Bearer sensitiveTestMarker',
+      metadata: new Error('Service error\nsensitiveTestMarker'),
+    });
+    for (let i = 0; i < 49; i++) sink.publish({ level: 'info', message: 'Step ' + i });
+  });
+  expect(trace.entries).toHaveLength(40);
+  expect(trace.dropped).toBe(12);
+  expect(trace.entries[0].message).toBe('Start');
+  expect(trace.entries[1].message).toBe('Service failed');
+  expect(trace.entries.at(-1).message).toBe('Step 48');
+  expect(JSON.stringify(trace)).not.toContain('sensitiveTestMarker');
 });

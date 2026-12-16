@@ -1,5 +1,7 @@
+import { channel } from 'node:diagnostics_channel';
 import { logger as mnemonixLogger } from 'mnemonix';
 
+const requestLog = channel('atrium.request.log');
 const sensitiveKey = /authorization|cookie|password|secret|token|api[_-]?key|session|credential/i;
 
 const redactString = (value: string): string =>
@@ -37,6 +39,7 @@ const write = (
   message: string,
   metadata?: unknown,
 ): void => {
+  requestLog.publish({ level, message: '[bynder] ' + message, metadata });
   mnemonixLogger[level](
     `[bynder] ${redactString(message)}`,
     metadata === undefined ? undefined : sanitize(metadata),

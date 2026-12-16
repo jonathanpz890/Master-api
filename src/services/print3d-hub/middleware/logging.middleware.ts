@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
 import type { NextFunction, Request, Response } from 'express';
-import { logger } from 'mnemonix';
+import { logger } from '../../../lib/logger.js';
 
 const SENSITIVE_QUERY_KEYS = new Set([
   'token',

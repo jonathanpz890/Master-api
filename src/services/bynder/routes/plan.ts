@@ -1,6 +1,6 @@
 import express from 'express';
 import * as planServices from '../services/planServices.js';
-import { logger } from 'mnemonix';
+import { logger } from '../logger.js';
 import { ensureAuth } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -18,7 +18,7 @@ router.get('/', ensureAuth, async (req: any, res) => {
 
         res.json(plans);
     } catch (error: any) {
-        logger.error(error);
+        logger.error('Plan request failed', error);
         res.status(500).json({ message: error.message });
     }
 });
@@ -32,7 +32,7 @@ router.get('/:id', ensureAuth, async (req: any, res) => {
         }
         res.json(plan);
     } catch (error: any) {
-        logger.error(error);
+        logger.error('Plan request failed', error);
         res.status(500).json({ message: error.message });
     }
 });
@@ -42,7 +42,7 @@ router.post('/', ensureAuth, async (req: any, res) => {
         const plan = await planServices.createPlan(req.user.id, req.body);
         res.json(plan);
     } catch (error: any) {
-        logger.error(error);
+        logger.error('Plan request failed', error);
         res.status(500).json({ message: error.message });
     }
 });
@@ -52,7 +52,7 @@ router.put('/:id', ensureAuth, async (req, res) => {
         const plan = await planServices.updatePlan(req.params.id, req.body);
         res.json(plan);
     } catch (error: any) {
-        logger.error(error);
+        logger.error('Plan request failed', error);
         res.status(500).json({ message: error.message });
     }
 });
@@ -66,7 +66,7 @@ router.delete('/:id', ensureAuth, async (req: any, res) => {
         }
         res.json({ message: 'Plan deleted' });
     } catch (error: any) {
-        logger.error(error);
+        logger.error('Plan request failed', error);
         res.status(500).json({ message: error.message });
     }
 });
@@ -77,7 +77,7 @@ router.post('/:id/item', ensureAuth, async (req, res) => {
         const plan = await planServices.addPlanItem(req.params.id, req.body);
         res.json(plan);
     } catch (error: any) {
-        logger.error(error);
+        logger.error('Plan request failed', error);
         res.status(500).json({ message: error.message });
     }
 });
@@ -87,7 +87,7 @@ router.put('/:id/item/:itemId', ensureAuth, async (req, res) => {
         const plan = await planServices.updatePlanItem(req.params.id, req.params.itemId, req.body);
         res.json(plan);
     } catch (error: any) {
-        logger.error(error);
+        logger.error('Plan request failed', error);
         res.status(500).json({ message: error.message });
     }
 });
@@ -97,7 +97,7 @@ router.delete('/:id/item/:itemId', ensureAuth, async (req, res) => {
         const plan = await planServices.deletePlanItem(req.params.id, req.params.itemId);
         res.json(plan);
     } catch (error: any) {
-        logger.error(error);
+        logger.error('Plan request failed', error);
         res.status(500).json({ message: error.message });
     }
 });
