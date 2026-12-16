@@ -83,7 +83,7 @@ Google sign-in additionally requires `BINGORY_GOOGLE_CLIENT_ID`,
 `BINGORY_CLIENT_ORIGIN`. The callback registered with Google must be
 `<BINGORY_SERVER_URL>/api/v1/bingory/auth/google/callback`.
 
-On startup, Print3D Hub and Bynder connect in the background. Bingory connects
+On startup, Print3D Hub, Bynder and Hourglass Sand Sort connect in the background. Bingory connects
 only when its namespace receives its first request, so a Bingory database issue
 cannot prevent the other applications from serving traffic. Check the currently
 available services with:
@@ -114,3 +114,7 @@ npm run build
 
 Replace the placeholder secrets in `.env` before deployment. Print3D slicing
 also requires Bambu Studio at `BLUEPRINT_BAMBU_STUDIO_PATH`.
+
+### Hourglass Sand Sort
+
+See [Hourglass setup and Unity integration](documentation.md) for the isolated MongoDB database, Firebase identity, migration and provider setup.

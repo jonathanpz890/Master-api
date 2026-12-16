@@ -5,12 +5,9 @@ import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { aiService } from './lib/ai-service.js';
 import { logger } from './lib/logger.js';
-import { getReadiness, initializeRequiredServices, type Readiness } from './lib/service-readiness.js';
+import { getReadiness, initializeRequiredServices, serviceLabel, stopHourglassChecks, type Readiness } from './lib/service-readiness.js';
 
 let shuttingDown = false;
-
-const serviceLabel = (service: string): string =>
-  ({ print3dHub: 'Print3D Hub', bynder: 'Bynder' })[service] ?? service;
 
 const logServiceSummary = (readiness: Readiness): void => {
   logger.info(readiness.ready ? 'API ready — services:' : 'API ready with unavailable services:');
@@ -56,6 +53,7 @@ const closeServer = (httpServer: Server): Promise<void> =>
 const shutdown = (signal: NodeJS.Signals): void => {
   if (shuttingDown) return;
   shuttingDown = true;
+  stopHourglassChecks();
   logger.info('Graceful shutdown started', { signal });
 
   const forceExitTimer = setTimeout(() => {

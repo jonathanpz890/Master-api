@@ -16,6 +16,11 @@ const sensitiveQueryKeys = new Set([
 const safePath = (request: Request): string => {
   try {
     const url = new URL(request.originalUrl, 'http://localhost');
+    if (
+      url.pathname.startsWith('/api/v1/hourglass-sand-sort/') ||
+      url.pathname.startsWith('/dashboard/api/hourglass-sand-sort/')
+    )
+      return url.pathname;
     for (const key of url.searchParams.keys()) {
       if (sensitiveQueryKeys.has(key.toLowerCase())) url.searchParams.set(key, '[REDACTED]');
     }

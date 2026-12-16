@@ -3,6 +3,7 @@ import { Router, type RequestHandler } from 'express';
 import { AppError } from '../lib/app-error.js';
 import type { Readiness, ServiceName } from '../lib/service-readiness.js';
 import { createBingoryRouter } from './bingory.router.js';
+import { createHourglassRouter } from '../services/hourglass-sand-sort/router.js';
 import { createBynderRouter } from './bynder.router.js';
 import { createLangoryRouter } from './langory.router.js';
 import { createPrint3dHubRouter } from './print3d-hub.router.js';
@@ -42,6 +43,7 @@ export const createV1Router = ({ getReadiness }: V1RouterOptions = {}): Router =
   router.use('/bynder', requireService('bynder', getReadiness), createBynderRouter());
   router.use('/bingory', createBingoryRouter());
   router.use('/langory', createLangoryRouter());
+  router.use('/hourglass-sand-sort', createHourglassRouter());
 
   return router;
 };

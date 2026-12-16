@@ -7,12 +7,13 @@ import helmet from 'helmet';
 import { env } from './config/env.js';
 import { AppError } from './lib/app-error.js';
 import { logger } from './lib/logger.js';
-import type { Readiness } from './lib/service-readiness.js';
+import { serviceLabel, type Readiness } from './lib/service-readiness.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { notFoundHandler } from './middleware/not-found.js';
 import { requestContext } from './middleware/request-context.js';
 import { requestLogger } from './middleware/request-logger.js';
 import { createHealthRouter } from './routes/health.router.js';
+import { createHourglassDashboard } from './services/hourglass-sand-sort/router.js';
 import { createV1Router } from './routes/v1.router.js';
 
 export interface AppOptions {
@@ -31,9 +32,6 @@ const escapeHtml = (value: string): string =>
     };
     return entities[character] ?? character;
   });
-
-const serviceLabel = (service: string): string =>
-  service === 'print3dHub' ? 'Print3D Hub' : service === 'bynder' ? 'Bynder' : service;
 
 const createHomePage = ({
   isServerReady,
@@ -188,6 +186,7 @@ export const createApp = ({
         }),
       );
   });
+  app.use('/dashboard/api/hourglass-sand-sort', createHourglassDashboard());
   app.use('/api/v1', getReadiness ? createV1Router({ getReadiness }) : createV1Router());
 
   app.use(

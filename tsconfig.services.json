@@ -14,5 +14,9 @@
     "sourceMap": true
   },
   "include": ["src/services/**/*.ts", "src/services/**/*.js"],
-  "exclude": ["src/services/**/scripts/**", "src/services/**/bbl_presets/**"]
+  "exclude": [
+    "src/services/hourglass-sand-sort/**/*.test.ts",
+    "src/services/**/scripts/**",
+    "src/services/**/bbl_presets/**"
+  ]
 }

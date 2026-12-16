@@ -3,7 +3,16 @@ import prettier from 'eslint-config-prettier';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/', 'coverage/', 'node_modules/', 'projects/', 'src/services/'] },
+  {
+    ignores: [
+      'dist/',
+      'coverage/',
+      'node_modules/',
+      'projects/',
+      'src/services/*/',
+      '!src/services/hourglass-sand-sort/',
+    ],
+  },
   js.configs.recommended,
   tseslint.configs.recommended,
   prettier,

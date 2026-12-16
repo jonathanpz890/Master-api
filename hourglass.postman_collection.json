@@ -1,0 +1,2530 @@
+{
+  "info": {
+    "name": "Hourglass isolated QA",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1/hourglass-sand-sort"
+    },
+    {
+      "key": "levelId",
+      "value": "1"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.variables.set('operationId', pm.variables.replaceIn('{{$guid}}'));",
+          "if (pm.request.method === 'DELETE' && !pm.environment.get('allowDeletion')) pm.execution.skipRequest();"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "GET /config",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/config",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /config/version",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/config/version",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /webhooks/apple",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/webhooks/apple",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"signedPayload\": \"{{signedPayload}}\"\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /webhooks/google",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/webhooks/google",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": {\n    \"data\": \"{{data}}\"\n  }\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{pubsubToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /analytics/overview",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/analytics/overview",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /analytics/users",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/analytics/users",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /analytics/active-users",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/analytics/active-users",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /analytics/retention",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/analytics/retention",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /analytics/sessions",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/analytics/sessions",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /analytics/levels",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/analytics/levels",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /analytics/progression",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/analytics/progression",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /analytics/funnels",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/analytics/funnels",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /analytics/economy",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/analytics/economy",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /analytics/shop",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/analytics/shop",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /analytics/purchases",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/analytics/purchases",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /analytics/ads",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/analytics/ads",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /analytics/social",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/analytics/social",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /analytics/authentication",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/analytics/authentication",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /analytics/platforms",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/analytics/platforms",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /analytics/errors",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/analytics/errors",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /analytics/events",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/analytics/events",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /analytics/levels/:levelId",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/analytics/levels/{{levelId}}",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /admin/players",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/admin/players?q={{q}}",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /admin/players/:id",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/admin/players/{{id}}",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /admin/players/:id/:section",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/admin/players/{{id}}/{{section}}",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /admin/audit",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/admin/audit",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /admin/suspicious",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/admin/suspicious",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /admin/balance",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/admin/balance",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"reason\": \"QA fixture\",\n  \"publicId\": \"{{publicId}}\",\n  \"value\": 100\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /admin/grant",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/admin/grant",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"reason\": \"QA fixture\",\n  \"publicId\": \"{{publicId}}\",\n  \"value\": {\n    \"type\": \"boost\",\n    \"index\": 0\n  }\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /admin/suspend",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/admin/suspend",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"reason\": \"QA fixture\",\n  \"publicId\": \"{{publicId}}\",\n  \"value\": true\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /admin/exclude",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/admin/exclude",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"reason\": \"QA fixture\",\n  \"publicId\": \"{{publicId}}\",\n  \"value\": true\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /admin/config",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/admin/config",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"reason\": \"QA fixture\",\n  \"publicId\": \"{{publicId}}\",\n  \"value\": {\n    \"maintenance\": false\n  }\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /admin/shop",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/admin/shop",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"reason\": \"QA fixture\",\n  \"publicId\": \"{{publicId}}\",\n  \"value\": {\n    \"prices\": [\n      300,\n      450,\n      750,\n      1500,\n      2500,\n      3000,\n      5000\n    ],\n    \"skins\": [\n      5000,\n      12500,\n      25000,\n      50000\n    ]\n  }\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /admin/rewards",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/admin/rewards",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"reason\": \"QA fixture\",\n  \"publicId\": \"{{publicId}}\",\n  \"value\": [\n    50,\n    75,\n    100,\n    125,\n    150,\n    200,\n    250\n  ]\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /admin/missions",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/admin/missions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"reason\": \"QA fixture\",\n  \"publicId\": \"{{publicId}}\",\n  \"value\": [\n    {\n      \"id\": \"complete_level\",\n      \"target\": 1,\n      \"reward\": 100\n    },\n    {\n      \"id\": \"valid_pours\",\n      \"target\": 8,\n      \"reward\": 150\n    },\n    {\n      \"id\": \"flip_hourglasses\",\n      \"target\": 5,\n      \"reward\": 50\n    }\n  ]\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /admin/inbox",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/admin/inbox",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"reason\": \"QA fixture\",\n  \"publicId\": \"{{publicId}}\",\n  \"value\": {\n    \"type\": \"gift\",\n    \"text\": \"Welcome\",\n    \"reward\": 50,\n    \"days\": 7\n  }\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dashboardKey}}"
+          },
+          {
+            "key": "X-Admin-Actor",
+            "value": "{{actor}}"
+          },
+          {
+            "key": "X-Admin-Key",
+            "value": "{{adminKey}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /analytics/events",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/analytics/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventId\": \"event_1\",\n  \"name\": \"level_start\",\n  \"sessionId\": \"session_1\",\n  \"timestamp\": \"2026-12-15T23:05:51.428Z\",\n  \"platform\": \"ios\",\n  \"version\": \"1.0.0\",\n  \"level\": 1,\n  \"palace\": 1,\n  \"properties\": {\n    \"assist\": false\n  }\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /analytics/events/batch",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/analytics/events/batch",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"events\": [\n    {\n      \"eventId\": \"event_1\",\n      \"name\": \"level_start\",\n      \"sessionId\": \"session_1\",\n      \"timestamp\": \"2026-12-15T23:05:51.428Z\",\n      \"platform\": \"ios\",\n      \"version\": \"1.0.0\",\n      \"level\": 1,\n      \"palace\": 1,\n      \"properties\": {\n        \"assist\": false\n      }\n    }\n  ]\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DELETE /auth/account",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/auth/account",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /auth/login",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /auth/session",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/auth/session",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /auth/logout",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/logout",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /auth/logout-all",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/logout-all",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /auth/providers",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/auth/providers",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /auth/sync-providers",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/sync-providers",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /profile",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/profile",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PATCH /profile",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/profile",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"displayName\": \"Sand Player\"\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /profile/avatar",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/profile/avatar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"avatarId\": 1\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PATCH /profile/settings",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/profile/settings",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"analytics\": true\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /profile/statistics",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/profile/statistics",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /players/:publicId",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/players/{{publicId}}",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /friends/search",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/friends/search?q={{q}}",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /progress",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/progress",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /progress/sync",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/progress/sync",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"version\": 0,\n  \"tutorialActions\": 1\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /progress/migrate",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/progress/migrate",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"version\": 0,\n  \"levelBestStars\": [\n    1\n  ],\n  \"levelStars\": {\n    \"Hourglass.LevelStars.0\": 2\n  }\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /levels",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/levels",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /levels/:levelId",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/levels/{{levelId}}",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /levels/:levelId/start",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/levels/{{levelId}}/start",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\"\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /levels/:levelId/complete",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/levels/{{levelId}}/complete",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"attemptId\": \"{{attemptId}}\",\n  \"actions\": [\n    [\n      0,\n      1\n    ],\n    [\n      2,\n      0\n    ],\n    [\n      0,\n      3\n    ],\n    [\n      0,\n      2\n    ],\n    [\n      1,\n      0\n    ],\n    [\n      1,\n      2\n    ],\n    [\n      0,\n      1\n    ],\n    [\n      1,\n      -1\n    ],\n    [\n      1,\n      2\n    ],\n    [\n      1,\n      0\n    ],\n    [\n      1,\n      3\n    ],\n    [\n      0,\n      1\n    ],\n    [\n      2,\n      0\n    ],\n    [\n      2,\n      1\n    ],\n    [\n      0,\n      2\n    ]\n  ]\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /leaderboard",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/leaderboard",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /leaderboard/friends",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/leaderboard/friends",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /leaderboard/me",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/leaderboard/me",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /leaderboard/around-me",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/leaderboard/around-me",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /leaderboard/weekly",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/leaderboard/weekly",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /leaderboard/history",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/leaderboard/history",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /friends",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/friends",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /friends/blocked",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/friends/blocked",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /friends/requests",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/friends/requests",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /friends/requests",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/friends/requests",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"friendCode\": \"{{friendCode}}\"\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /friends/requests/:id/accept",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/friends/requests/{{id}}/accept",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\"\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /friends/requests/:id/decline",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/friends/requests/{{id}}/decline",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\"\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DELETE /friends/requests/:id",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/friends/requests/{{id}}",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DELETE /friends/:publicId",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/friends/{{publicId}}",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /friends/:publicId/block",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/friends/{{publicId}}/block",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\"\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DELETE /friends/:publicId/block",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/friends/{{publicId}}/block",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /friends/facebook",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/friends/facebook",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /friends/facebook/sync",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/friends/facebook/sync",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"accessToken\": \"{{metaToken}}\"\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /economy/balance",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/economy/balance",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /inventory",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/inventory",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /shop",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/shop",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /rewards/daily",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/rewards/daily",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /missions",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/missions",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /missions/daily",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/missions/daily",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /shop/purchase",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/shop/purchase",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"type\": \"boost\",\n  \"index\": 0,\n  \"count\": 1\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /inventory/equip",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/inventory/equip",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"type\": \"skin\",\n  \"index\": 0\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /inventory/use",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/inventory/use",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"type\": \"boost\",\n  \"index\": 0\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /inventory/upgrade",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/inventory/upgrade",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\",\n  \"type\": \"boost\",\n  \"index\": 0,\n  \"expectedRank\": 1\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /rewards/daily/claim",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/rewards/daily/claim",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\"\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /rewards/advertisement/claim",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/rewards/advertisement/claim",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"proof\": \"{{proof}}\",\n  \"signature\": \"{{signature}}\"\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /missions/:id/claim",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/missions/{{id}}/claim",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\"\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /inbox/:id/claim",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/inbox/{{id}}/claim",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\"\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /economy/transactions",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/economy/transactions",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /purchases/history",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/purchases/history",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /inbox",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/inbox",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /inbox/unread-count",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/inbox/unread-count",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PATCH /inbox/:id/read",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/inbox/{{id}}/read",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"operationId\": \"{{operationId}}\"\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DELETE /inbox/:id",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/inbox/{{id}}",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /purchases/apple/verify",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/purchases/apple/verify",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"token\": \"{{receipt}}\",\n  \"sku\": \"{{sku}}\"\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /purchases/google/verify",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/purchases/google/verify",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"token\": \"{{receipt}}\",\n  \"sku\": \"{{sku}}\"\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /purchases/restore",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/purchases/restore",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"receipts\": [\n    {\n      \"store\": \"apple\",\n      \"sku\": \"{{sku}}\",\n      \"token\": \"{{receipt}}\"\n    }\n  ]\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GET /notifications/preferences",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/notifications/preferences",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PATCH /notifications/preferences",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/notifications/preferences",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"social\": true\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /devices/register",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/devices/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"platform\": \"ios\",\n  \"token\": \"{{pushToken}}\"\n}"
+        },
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DELETE /devices/:id",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/devices/{{id}}",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationId}}"
+          }
+        ]
+      }
+    }
+  ]
+}

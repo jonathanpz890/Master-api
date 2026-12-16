@@ -51,10 +51,12 @@ describe('application', () => {
       services: {
         print3dHub: { state: 'ready' },
         bynder: { state: 'failed', error: 'Connection refused' },
+        hourglassSandSort: { state: 'ready' },
       },
     }) satisfies Readiness;
     const app = createApp({ getReadiness: readiness });
 
+    expect((await request(app).get('/')).text).toContain('Hourglass Sand Sort');
     const health = await request(app).get('/health/ready');
     const api = await request(app).get('/api/v1');
     const unavailableService = await request(app).get('/api/v1/bynder/recipe');
