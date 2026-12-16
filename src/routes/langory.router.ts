@@ -11,10 +11,10 @@ const lookupParamsSchema = z.object({
 });
 
 const lookupQuerySchema = z.object({
-  translations: z.enum(['true', 'false']).default('true'),
+  translations: z.enum(['true', 'false']).optional(),
 });
 
-export const createLangoryRouter = (): Router => {
+export const createLangoryRouter = (defaultTranslations = () => true): Router => {
   const router = Router();
 
   router.get('/dictionary/:language/:word', async (request, response, next) => {
@@ -22,7 +22,7 @@ export const createLangoryRouter = (): Router => {
       const { language, word } = lookupParamsSchema.parse(request.params);
       const { translations } = lookupQuerySchema.parse(request.query);
       const url = new URL(`${dictionaryApiBaseUrl}/${encodeURIComponent(language)}/${encodeURIComponent(word)}`);
-      url.searchParams.set('translations', translations);
+      url.searchParams.set('translations', translations ?? String(defaultTranslations()));
 
       const upstreamResponse = await fetch(url);
       if (upstreamResponse.status === 404) {

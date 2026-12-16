@@ -1,4 +1,4 @@
-import {checkHourglass, getReadiness} from '../../lib/service-readiness.js';
+import { checkHourglass, getReadiness } from '../../lib/service-readiness.js';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { MongoMemoryReplSet } from 'mongodb-memory-server-core';
 import { createServer } from 'node:http';
@@ -69,6 +69,7 @@ beforeAll(async () => {
     HOURGLASS_STORE_ENV: 'sandbox',
     DASHBOARD_KEY: 'x'.repeat(40),
     HOURGLASS_ADMINS: JSON.stringify({
+      sender: { digest: hash('test-key'), permissions: ['players', 'inbox'] },
       qa: { digest: hash('secret'), permissions: ['analytics', 'balance'] },
     }),
   }))
@@ -301,6 +302,7 @@ test('dashboard mount isolates player and administrator access', async () => {
     .expect(200);
   await request(app)
     .get(path + '/profile')
+    .set('Authorization', 'Bearer ' + 'x'.repeat(40))
     .expect(404);
 });
 
@@ -369,7 +371,7 @@ test('guest events need consent and cannot supply account identity', async () =>
 });
 
 test('Hourglass readiness reports missing configuration and recovers', async () => {
-  const app = createApp({getReadiness});
+  const app = createApp({ getReadiness });
   const previous = process.env.HOURGLASS_FIREBASE_PROJECT_ID!;
   try {
     delete process.env.HOURGLASS_FIREBASE_PROJECT_ID;
@@ -382,4 +384,47 @@ test('Hourglass readiness reports missing configuration and recovers', async () 
   }
   await checkHourglass();
   expect(getReadiness().services.hourglassSandSort.state).toBe('ready');
+});
+test('dashboard sends one audited message only to the selected player', async () => {
+  const path = '/dashboard/api/hourglass-sand-sort/admin/';
+  const headers = {
+    Authorization: 'Bearer ' + 'x'.repeat(40),
+    'X-Admin-Actor': 'sender',
+    'X-Admin-Key': 'test-key',
+  };
+  const recipient = api('recipient');
+  const { publicId: id, friendCode } = (await recipient.get('/auth/session').expect(200)).body;
+  const result = await request(app)
+    .get(path + 'players')
+    .query({ q: friendCode })
+    .set(headers)
+    .expect(200);
+  expect(result.body[0].publicId).toBe(id);
+  const payload = {
+    publicId: id,
+    reason: 'Support',
+    operationId: 'welcome',
+    value: { text: 'Welcome', type: 'announcement', reward: 0, days: 7 },
+  };
+  const send = () =>
+    request(app)
+      .post(path + 'inbox')
+      .set(headers)
+      .send(payload);
+  await send().set('X-Admin-Actor', 'qa').set('X-Admin-Key', 'secret').expect(403);
+  const first = await send().expect(200);
+  expect((await send().expect(200)).body).toEqual(first.body);
+  expect(
+    (await recipient.get('/inbox').expect(200)).body.filter(
+      (entry: { type: string }) => entry.type === 'announcement',
+    ),
+  ).toEqual([expect.objectContaining({ _id: first.body.messageId, text: 'Welcome', read: false })]);
+  expect(
+    (await api('other').get('/inbox').expect(200)).body.filter(
+      (entry: { type: string }) => entry.type === 'announcement',
+    ),
+  ).toEqual([]);
+  expect(
+    await rows(await database(), 'adminAudit').countDocuments({ _id: first.body.messageId }),
+  ).toBe(1);
 });

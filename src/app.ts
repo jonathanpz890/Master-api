@@ -4,6 +4,7 @@ import express from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 
+import { dashboard } from './dashboard/index.js';
 import { env } from './config/env.js';
 import { AppError } from './lib/app-error.js';
 import { logger } from './lib/logger.js';
@@ -105,7 +106,7 @@ const createHomePage = ({
       </section>
       <nav class="actions" aria-label="API links">
         <a class="primary" href="/health">View health</a>
-        <a href="/api/v1">Browse API</a>
+        <a href="/dashboard/">Admin dashboard</a><a href="/api/v1">Browse API</a>
       </nav>
       <footer>Use the versioned routes for application requests.</footer>
     </main>
@@ -124,6 +125,7 @@ export const createApp = ({
   app.use(requestContext);
   app.use(requestLogger);
   app.use(helmet());
+  const admin = dashboard(getReadiness, env.NODE_ENV === 'production' ? 100 : 10000);
   app.use(
     cors({
       // Bynder uses Passport sessions stored in an httpOnly cookie.
@@ -155,7 +157,7 @@ export const createApp = ({
       legacyHeaders: false,
       // Local frontends can issue several duplicate requests during hot reload.
       // Keep production protected without making development testing unusable.
-      limit: env.NODE_ENV === 'production' ? 100 : 10_000,
+      limit: () => admin.runtime.limit,
       windowMs: 15 * 60 * 1000,
       handler: (request, response, _next, options) => {
         logger.warn('API rate limit exceeded', {
@@ -187,7 +189,11 @@ export const createApp = ({
       );
   });
   app.use('/dashboard/api/hourglass-sand-sort', createHourglassDashboard());
-  app.use('/api/v1', getReadiness ? createV1Router({ getReadiness }) : createV1Router());
+  app.use('/dashboard', admin.router);
+  app.use('/api/v1', admin.monitor, createV1Router({
+    ...(getReadiness ? {getReadiness} : {}),
+    defaultTranslations: () => admin.runtime.translations,
+  }));
 
   app.use(
     '/health',

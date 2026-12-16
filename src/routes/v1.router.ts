@@ -9,6 +9,7 @@ import { createLangoryRouter } from './langory.router.js';
 import { createPrint3dHubRouter } from './print3d-hub.router.js';
 
 interface V1RouterOptions {
+  defaultTranslations?: () => boolean;
   getReadiness?: () => Readiness;
 }
 
@@ -32,7 +33,7 @@ const requireService = (
   );
 };
 
-export const createV1Router = ({ getReadiness }: V1RouterOptions = {}): Router => {
+export const createV1Router = ({ getReadiness, defaultTranslations }: V1RouterOptions = {}): Router => {
   const router = Router();
 
   router.get('/', (_request, response) => {
@@ -42,7 +43,7 @@ export const createV1Router = ({ getReadiness }: V1RouterOptions = {}): Router =
   router.use('/blueprint', requireService('print3dHub', getReadiness), createPrint3dHubRouter());
   router.use('/bynder', requireService('bynder', getReadiness), createBynderRouter());
   router.use('/bingory', createBingoryRouter());
-  router.use('/langory', createLangoryRouter());
+  router.use('/langory', createLangoryRouter(defaultTranslations));
   router.use('/hourglass-sand-sort', createHourglassRouter());
 
   return router;

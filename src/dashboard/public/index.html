@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Atrium · API console</title>
+    <link rel="stylesheet" href="/dashboard/style.css" />
+    <script type="module" src="/dashboard/ui.js"></script>
+  </head>
+  <body>
+    <main id="login">
+      <section class="art">
+        <div class="brand"><i></i>Atrium</div>
+        <svg viewBox="0 0 400 380" aria-hidden="true">
+          <defs>
+            <linearGradient id="a" x2="0.8" y2="1">
+              <stop stop-color="#b3ffe5" />
+              <stop offset="1" stop-color="#21bcaa" stop-opacity=".1" />
+            </linearGradient>
+            <path
+              id="arch"
+              d="M45 340V160a110 110 0 0 1 220 0v180h-57V160a53 53 0 0 0-106 0v180z"
+            />
+          </defs>
+          <g fill="url(#a)" stroke="#8bffe3" stroke-width="1.2">
+            <use href="#arch" opacity=".2" x="94" y="-15" />
+            <use href="#arch" opacity=".35" x="70" y="-10" />
+            <use href="#arch" opacity=".5" x="47" y="-5" />
+            <use href="#arch" opacity=".7" x="24" />
+            <use href="#arch" y="5" />
+          </g>
+        </svg>
+        <small>API CONSOLE &nbsp; / &nbsp; V1</small>
+      </section>
+      <form id="sign">
+        <small>ADMINISTRATOR</small>
+        <h1>Sign in to Atrium</h1>
+        <p>Manage your API and connected applications.</p>
+        <label
+          >Dashboard key<input
+            required
+            type="password"
+            autocomplete="current-password"
+            placeholder="Enter your access key"
+            id="key"
+        /></label>
+        <button class="primary">Open dashboard</button>
+        <p role="alert" id="error"></p>
+      </form>
+    </main>
+    <div id="shell" hidden>
+      <aside>
+        <div class="brand"><i></i>Atrium</div>
+        <nav></nav>
+        <button id="logout">Sign out</button>
+      </aside>
+      <div class="workspace">
+        <header></header>
+        <main id="view"></main>
+      </div>
+    </div>
+    <dialog><form id="edit"></form></dialog>
+    <div role="status" id="toast" hidden></div>
+  </body>
+</html>

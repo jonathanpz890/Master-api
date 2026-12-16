@@ -23,7 +23,9 @@ const services: Record<ServiceName, ServiceHealth> = {
 };
 
 export const serviceLabel = (service: string): string =>
-  ({ print3dHub: 'Print3D Hub', bynder: 'Bynder', hourglassSandSort: 'Hourglass Sand Sort' })[service] ?? service;
+  ({ print3dHub: 'Print3D Hub', bynder: 'Bynder', hourglassSandSort: 'Hourglass Sand Sort' })[
+    service
+  ] ?? service;
 
 let checking = false;
 let monitor: NodeJS.Timeout | undefined;
@@ -37,21 +39,49 @@ export async function checkHourglass(): Promise<void> {
     const db = await database();
     const hello = await db.command({ hello: 1 }, { timeoutMS: 4000 });
     if (!hello.isWritablePrimary || (!hello.setName && hello.msg !== 'isdbgrid')) {
-      updateService('hourglassSandSort', 'failed', 'MongoDB requires a writable replica set or router');
-    } else if (!process.env.HOURGLASS_FIREBASE_PROJECT_ID ||
-      !['import', 'empty'].includes(process.env.HOURGLASS_FIRESTORE_MODE ?? '')) {
-      updateService('hourglassSandSort', 'failed', 'Check Firebase project and Firestore migration mode');
+      updateService(
+        'hourglassSandSort',
+        'failed',
+        'MongoDB requires a writable replica set or router',
+      );
+    } else if (
+      !process.env.HOURGLASS_FIREBASE_PROJECT_ID ||
+      !['import', 'empty'].includes(process.env.HOURGLASS_FIRESTORE_MODE ?? '')
+    ) {
+      updateService(
+        'hourglassSandSort',
+        'failed',
+        'Check Firebase project and Firestore migration mode',
+      );
     } else {
       updateService('hourglassSandSort', 'ready');
     }
-  } catch {
-    updateService('hourglassSandSort', 'failed', 'Check Hourglass MongoDB configuration and connectivity');
+  } catch (error) {
+    const { name, code } = error as { name?: string; code?: unknown };
+    const reason =
+      code === 13
+        ? 'MongoDB access denied'
+        : code === 18 || code === 8000
+          ? 'MongoDB authentication failed'
+          : name === 'MongoServerSelectionError'
+            ? 'MongoDB server unreachable'
+            : name === 'MongoParseError'
+              ? 'Invalid MongoDB connection string'
+              : 'Check Hourglass MongoDB configuration and connectivity';
+    if (previous !== 'failed')
+      logger.warn('Hourglass database initialization failed', {
+        kind: name,
+        code: typeof code === 'number' ? code : undefined,
+      });
+    updateService('hourglassSandSort', 'failed', reason);
   } finally {
     checking = false;
   }
   const health = services.hourglassSandSort;
-  if (previous === 'ready' && health.state === 'failed') logger.warn('Hourglass Sand Sort unavailable', { reason: health.error });
-  if (previous === 'failed' && health.state === 'ready') logger.info('Hourglass Sand Sort recovered');
+  if (previous === 'ready' && health.state === 'failed')
+    logger.warn('Hourglass Sand Sort unavailable', { reason: health.error });
+  if (previous === 'failed' && health.state === 'ready')
+    logger.info('Hourglass Sand Sort recovered');
 }
 
 export function stopHourglassChecks(): void {

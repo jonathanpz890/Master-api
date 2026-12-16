@@ -14,7 +14,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "copy:service-assets": "mkdir -p dist/services/print3d-hub dist/services/bingory && cp src/services/print3d-hub/package.json dist/services/print3d-hub/package.json && cp src/services/bingory/package.json dist/services/bingory/package.json && cp -R src/services/print3d-hub/bbl_presets dist/services/print3d-hub/bbl_presets",
+    "copy:service-assets": "mkdir -p dist/dashboard && cp -R src/dashboard/public dist/dashboard/ && mkdir -p dist/services/print3d-hub dist/services/bingory && cp src/services/print3d-hub/package.json dist/services/print3d-hub/package.json && cp src/services/bingory/package.json dist/services/bingory/package.json && cp -R src/services/print3d-hub/bbl_presets dist/services/print3d-hub/bbl_presets",
     "start": "node dist/main.js",
     "test": "vitest run",
     "test:watch": "vitest",
