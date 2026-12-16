@@ -1,7 +1,7 @@
 import express, { type Router } from 'express';
 import fs from 'node:fs';
 import mongoose from 'mongoose-print3d';
-import { logger } from 'mnemonix';
+import { logger } from '../../lib/logger.js';
 import path from 'node:path';
 
 import { validateAuthConfiguration } from './controllers/management.controller';

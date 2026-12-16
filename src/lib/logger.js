@@ -1,4 +1,5 @@
 import { logger as mnemonixLogger } from 'mnemonix';
+import { channel } from 'node:diagnostics_channel';
 import { env } from '../config/env.js';
 const levelPriority = {
     debug: 10,
@@ -18,6 +19,7 @@ const configuredLevelPriority = () => {
             return levelPriority[env.LOG_LEVEL];
     }
 };
+const requestLog = channel('atrium.request.log');
 const sensitiveKey = /authorization|cookie|password|secret|token|api[_-]?key|session|credential/i;
 const redactString = (value) => value
     .replace(/(mongodb(?:\+srv)?:\/\/)([^\s/@]+)@/gi, '$1[REDACTED]@')
@@ -49,6 +51,8 @@ const sanitize = (value, depth = 0) => {
 };
 const shouldLog = (level) => levelPriority[level] >= configuredLevelPriority();
 const writeLog = (level, message, metadata) => {
+    if (level !== 'debug' || shouldLog(level))
+        requestLog.publish({ level, message, metadata });
     if (!shouldLog(level))
         return;
     const safeMetadata = metadata === undefined ? undefined : sanitize(metadata);

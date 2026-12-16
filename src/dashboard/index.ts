@@ -4,6 +4,7 @@ import express from 'express';
 import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
 import { env } from '../config/env.js';
+import { requestLogs, captureResponse, newTrace, type Trace } from '../lib/request-logs.js';
 import { logger } from '../lib/logger.js';
 import type { Readiness } from '../lib/service-readiness.js';
 import { catalog } from './catalog.js';
@@ -11,7 +12,13 @@ import { connected, counts, insights, records, type AppId } from './records.js';
 
 const apps = Object.keys(catalog) as AppId[];
 const integrations = {
-  'hourglass-sand-sort': ['HOURGLASS_MONGO_URI','HOURGLASS_MONGO_DB','HOURGLASS_FIREBASE_PROJECT_ID','HOURGLASS_FIRESTORE_MODE','HOURGLASS_ADMINS'],
+  'hourglass-sand-sort': [
+    'HOURGLASS_MONGO_URI',
+    'HOURGLASS_MONGO_DB',
+    'HOURGLASS_FIREBASE_PROJECT_ID',
+    'HOURGLASS_FIRESTORE_MODE',
+    'HOURGLASS_ADMINS',
+  ],
   blueprint: [
     'BLUEPRINT_MONGODB_CONNECTION_URI',
     'BLUEPRINT_ADMIN_USER',
@@ -57,7 +64,15 @@ function metrics(id: AppId) {
   }));
   return { id, bins, routes, paused: false };
 }
-type Event = { id: AppId; time: number; route: string; status: number; ms: number };
+type Event = {
+  trace: Trace;
+  requestId: string;
+  id: AppId;
+  time: number;
+  route: string;
+  status: number;
+  ms: number;
+};
 export function dashboard(getReadiness: (() => Readiness) | undefined, limit: number) {
   const runtime = { limit, translations: true };
   const services = apps.map(metrics);
@@ -65,6 +80,13 @@ export function dashboard(getReadiness: (() => Readiness) | undefined, limit: nu
   const monitor = express.Router();
   for (const service of services) {
     monitor.use('/' + service.id, (req, res, next) => {
+      const trace = requestLogs.getStore() ?? newTrace();
+      const json = res.json;
+      res.json = function (body) {
+        if (this.statusCode >= 400)
+          requestLogs.run(trace, () => captureResponse(this.statusCode, body));
+        return json.call(this, body);
+      };
       const start = performance.now();
       const match = (req.method === 'HEAD' ? 'GET' : req.method) + ' ' + req.path;
       const endpoint = service.routes.find((item) => item.pattern.test(match));
@@ -84,6 +106,8 @@ export function dashboard(getReadiness: (() => Readiness) | undefined, limit: nu
           if (status >= 400) endpoint.errors++;
         }
         recent.unshift({
+          trace,
+          requestId: req.id,
           id: service.id,
           time: Date.now(),
           route: endpoint?.route ?? req.method + ' (other)',
@@ -96,7 +120,7 @@ export function dashboard(getReadiness: (() => Readiness) | undefined, limit: nu
         res.status(503).json({ error: 'Temporarily paused for maintenance.' });
         return;
       }
-      next();
+      requestLogs.run(trace, next);
     });
   }
   const router = express.Router();
@@ -124,9 +148,9 @@ export function dashboard(getReadiness: (() => Readiness) | undefined, limit: nu
   api.use((req, res, next) => {
     const key = process.env.DASHBOARD_KEY?.trim();
     if (!key || key.length < 32) {
-      res
-        .status(503)
-        .json({ error: 'Set DASHBOARD_KEY to at least 32 random characters and restart the API.' });
+      res.status(503).json({
+        error: 'Set DASHBOARD_KEY to at least 32 random characters and restart the API.',
+      });
       return;
     }
     const auth = Buffer.from(req.get('authorization') ?? ''),
@@ -138,6 +162,14 @@ export function dashboard(getReadiness: (() => Readiness) | undefined, limit: nu
     next();
   });
   api.use(express.json({ limit: '256kb' }));
+  api.get('/requests/:traceId', (req, res) => {
+    const event = recent.find((e) => e.trace.traceId === req.params.traceId);
+    if (!event) {
+      res.status(404).json({ error: 'This request has expired. Refresh the activity log.' });
+      return;
+    }
+    res.json(event);
+  });
   api.get('/overview', (_req, res) => {
     const health = getReadiness?.().services,
       now = minute();
@@ -147,7 +179,12 @@ export function dashboard(getReadiness: (() => Readiness) | undefined, limit: nu
       memory: Math.round(process.memoryUsage().rss / 1048576),
       ...runtime,
       now,
-      recent,
+      recent: recent.map(({ trace, ...event }) => ({
+        ...event,
+        traceId: trace.traceId,
+        code: trace.code,
+        logCount: trace.entries.length,
+      })),
       services: services.map(({ id, paused, routes, bins }) => {
         const state =
           id === 'langory'
@@ -158,7 +195,13 @@ export function dashboard(getReadiness: (() => Readiness) | undefined, limit: nu
                 : recent.some((e) => e.id === id && e.status >= 500)
                   ? 'unavailable'
                   : 'On demand'
-              : (health?.[id === 'hourglass-sand-sort' ? 'hourglassSandSort' : id === 'blueprint' ? 'print3dHub' : 'bynder'].state ?? 'unknown');
+              : (health?.[
+                  id === 'hourglass-sand-sort'
+                    ? 'hourglassSandSort'
+                    : id === 'blueprint'
+                      ? 'print3dHub'
+                      : 'bynder'
+                ].state ?? 'unknown');
         return {
           id,
           state,
@@ -169,7 +212,10 @@ export function dashboard(getReadiness: (() => Readiness) | undefined, limit: nu
               b = bins[m % 60];
             return b?.minute === m ? b : bucket(m);
           }),
-          config: integrations[id].map((key) => ({ key, set: Boolean(process.env[key]) })),
+          config: integrations[id].map((key) => ({
+            key,
+            set: Boolean(process.env[key]),
+          })),
         };
       }),
     });

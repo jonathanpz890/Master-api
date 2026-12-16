@@ -1,3 +1,4 @@
+const requestLog = require('node:diagnostics_channel').channel('atrium.request.log');
 const { logger: mnemonixLogger } = require('mnemonix');
 
 const redactString = (value) =>
@@ -32,11 +33,13 @@ const sanitize = (value, depth = 0) => {
   return value;
 };
 
-const write = (level, message, metadata) =>
+const write = (level, message, metadata) => {
+  requestLog.publish({ level, message: '[bingory] ' + message, metadata });
   mnemonixLogger[level](
     `[bingory] ${redactString(message)}`,
     metadata === undefined ? undefined : sanitize(metadata),
   );
+};
 
 module.exports = {
   logger: {

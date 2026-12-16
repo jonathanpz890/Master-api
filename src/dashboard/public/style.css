@@ -738,3 +738,149 @@ footer {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+tr[data-trace] {
+  cursor: pointer;
+}
+tr[data-trace]:hover,
+tr[data-trace]:focus-within {
+  background: #f0f8f7;
+}
+tr[data-trace] td {
+  padding: 13px 14px;
+}
+tr[data-trace] button {
+  border: 0;
+  background: transparent;
+  color: var(--teal);
+  padding: 5px;
+  gap: 2px;
+}
+.traceFilters {
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.fault {
+  font:
+    12px ui-monospace,
+    monospace;
+  color: #b33548;
+  margin-top: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#trace {
+  margin: 0 0 0 auto;
+  width: min(650px, 100%);
+  height: 100dvh;
+  max-width: 100%;
+  max-height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+#trace > .between {
+  position: sticky;
+  top: 0;
+  background: white;
+  border-bottom: 1px solid var(--line);
+  padding: 18px 24px;
+  z-index: 1;
+}
+#traceBody {
+  padding: 24px;
+}
+#traceBody .route {
+  line-height: 1.9;
+}
+#traceBody .route b {
+  margin: 0 6px;
+}
+#traceBody p {
+  font-size: 13px;
+}
+#traceBody .fault {
+  font-size: 14px;
+}
+#traceBody .traceHead {
+  margin: 25px 0 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  flex-wrap: wrap;
+}
+#trace ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.entry {
+  --accent: var(--teal);
+  border-left: 2px solid var(--line);
+  margin-left: 6px;
+  position: relative;
+  padding: 0 0 24px 21px;
+}
+.entry:last-child {
+  border-color: transparent;
+}
+.entry:before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px white;
+}
+.entry.error {
+  --accent: #ba3648;
+}
+.entry.warn {
+  --accent: #9b5e07;
+}
+.entry.debug {
+  --accent: #6759b7;
+}
+.entry .row {
+  font:
+    12px ui-monospace,
+    monospace;
+  line-height: 20px;
+}
+.entry b {
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.entry h3 {
+  font-size: 15px;
+  line-height: 1.5;
+  margin: 5px 0 8px;
+}
+.entry .field {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.field span {
+  color: var(--muted);
+}
+.entry summary {
+  cursor: pointer;
+  color: var(--teal);
+  margin-top: 10px;
+  font-weight: 550;
+  font-size: 13px;
+}
+.entry pre {
+  background: var(--navy);
+  color: #e1eaf4;
+  padding: 14px;
+  border-radius: 8px;
+  font-size: 12px;
+}

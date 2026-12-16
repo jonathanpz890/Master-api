@@ -45,7 +45,11 @@ const title = (s) =>
     .replace(/^./, (v) => v.toUpperCase());
 const count = (n) => (n == null ? '—' : n.toLocaleString());
 const time = (t) =>
-  new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  new Date(t).toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
 let token = '',
   data,
   app,
@@ -60,7 +64,7 @@ let token = '',
   filter = '',
   selected;
 const view = $('#view'),
-  dialog = $('dialog');
+  dialog = $('#edit').closest('dialog');
 function notify(msg) {
   clearTimeout(timer);
   $('#toast').textContent = msg;
@@ -153,7 +157,10 @@ function table(head, rows) {
 function overview() {
   const bins = scope()[0]
     .bins.slice(-range)
-    .map((b, i) => ({ ...sum(scope().map((s) => s.bins.at(i - range))), minute: b.minute }));
+    .map((b, i) => ({
+      ...sum(scope().map((s) => s.bins.at(i - range))),
+      minute: b.minute,
+    }));
   const b = sum(bins);
   return `<div class="metrics">${[
     ['activity', 'Requests', count(b.total)],
@@ -226,26 +233,98 @@ function settings() {
    )
    .join('')}`;
 }
+let statusGroup = '';
+const tracePanel = $('#trace');
 function listing() {
-  const log = tab === 'activity';
-  return `<section class="panel"><div class="between toolbar"><span>${log ? 'Latest 150 completed requests across apps' : 'Since startup · pauses reset on restart'}</span><input id="filter" placeholder="Filter by app, path or status" aria-label="Filter rows" value="${esc(filter)}"></div><div id="rows">${listRows()}</div></section>`;
+  const activity = tab === 'activity';
+  return `<section class="panel"><div class="between toolbar">
+ ${
+   activity
+     ? `<div class="row traceFilters"><select id="statusGroup" aria-label="HTTP response group">${[
+         ['', 'All requests'],
+         ['4', 'Client errors · 4xx'],
+         ['5', 'Server errors · 5xx'],
+       ]
+         .map(
+           ([id, label]) =>
+             `<option value="${id}" ${statusGroup === id ? 'selected' : ''}>${label}</option>`,
+         )
+         .join('')}</select><span>Latest 150 across apps</span></div>`
+     : '<span>Since startup · pauses reset on restart</span>'
+ }
+ <input id="filter" placeholder="${activity ? 'Path, code or request ID' : 'Filter by app or path'}" aria-label="Filter rows" value="${esc(filter)}"></div><div id="rows">${listRows()}</div></section>`;
 }
 function listRows() {
   const log = tab === 'activity';
   const list = log
-    ? data.recent.filter((e) => !app || app === e.id)
+    ? data.recent.filter((e) => (!app || app === e.id) && String(e.status).startsWith(statusGroup))
     : scope().flatMap((s) => s.routes.map((r) => ({ ...r, id: s.id })));
+  const rows = list.filter((r) =>
+    [names[r.id], r.route, r.status, r.requestId, r.code, '/api/v1/' + r.id + r.route.split(' ')[1]]
+      .join(' ')
+      .toLowerCase()
+      .includes(filter.toLowerCase()),
+  );
   return table(
     log
-      ? ['Time', 'App', 'Method', 'Path', 'Status', 'Duration']
+      ? ['Time', 'App', 'Method', 'Path', 'Status', 'Duration', 'Logs']
       : ['App', 'Method', 'Path', 'Hits', 'Errors', 'Access'],
-    list
-      .filter((r) => JSON.stringify(r).toLowerCase().includes(filter.toLowerCase()))
-      .map((r) => {
-        const [method, path] = r.route.split(' ');
-        return `<tr>${log ? `<td>${new Date(r.time).toLocaleTimeString()}</td>` : ''}<td>${names[r.id]}</td><td><b class="method">${esc(method)}</b></td><td><code>/api/v1/${r.id}${esc(path)}</code></td>${log ? `<td><span class="badge ${r.status < 400 ? 'green' : 'red'}">${r.status}</span></td><td>${r.ms} ms</td>` : `<td>${r.hits}</td><td>${r.errors}</td><td>${access(r.id, r.route, r.paused)}</td>`}</tr>`;
-      }),
+    rows.map((r) => {
+      const [method, path] = r.route.split(' ');
+      return `<tr ${log ? `data-trace="${esc(r.traceId)}"` : ''}>${log ? `<td>${new Date(r.time).toLocaleTimeString()}</td>` : ''}<td>${names[r.id]}</td><td><b class="method">${esc(method)}</b></td><td><code>/api/v1/${r.id}${esc(path)}</code>${r.code ? `<div class="fault">${esc(r.code)}</div>` : ''}</td>${log ? `<td><span class="badge ${r.status < 400 ? 'green' : 'red'}">${r.status}</span></td><td>${r.ms} ms</td><td><button aria-label="View request logs" data-trace="${esc(r.traceId)}">${r.logCount} ${icon('next')}</button></td>` : `<td>${r.hits}</td><td>${r.errors}</td><td>${access(r.id, r.route, r.paused)}</td>`}</tr>`;
+    }),
   );
+}
+const timestamp = (t) =>
+  new Date(t).toLocaleTimeString([], {
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    fractionalSecondDigits: 3,
+  });
+function logEntry(entry) {
+  const { stack, ...fields } = entry.details;
+  return `<li class="entry ${esc(entry.level)}"><div class="row"><time>${timestamp(entry.time)}</time><b>${esc(entry.level)}</b></div>
+ <h3>${esc(entry.message)}</h3>
+ ${Object.entries(fields)
+   .map(
+     ([k, v]) =>
+       `<div class="field"><span>${esc(title(k))}</span><code>${esc(Array.isArray(v) ? v.join(', ') : v)}</code></div>`,
+   )
+   .join('')}
+ ${stack ? `<details><summary>Stack trace</summary><pre>${esc(stack)}</pre></details>` : ''}</li>`;
+}
+async function showTrace(id) {
+  tracePanel.dataset.id = id;
+  tracePanel.innerHTML =
+    '<div class="between"><h2 id="traceTitle">Request logs</h2><button data-dismiss>Close</button></div><div id="traceBody">Loading…</div>';
+  tracePanel.showModal();
+  const body = $('#traceBody');
+  try {
+    const r = await api('requests/' + encodeURIComponent(id));
+    if (!tracePanel.open || tracePanel.dataset.id !== id) return;
+    const [method, path] = r.route.split(' ');
+    const entries = r.trace.entries;
+    body.innerHTML = `<div class="route"><span class="badge ${r.status >= 400 ? 'red' : 'green'}">${r.status}</span> <b>${esc(method)}</b> <code>/api/v1/${esc(r.id + path)}</code></div>
+ ${r.trace.code ? `<div class="fault">${esc(r.trace.code)}</div>` : ''}
+ <p>${esc(names[r.id])} · ${new Date(r.time).toLocaleDateString()} · ${timestamp(r.time)} · ${r.ms} ms</p>
+ <p>Request ID <code>${esc(r.requestId)}</code></p>
+ <div class="between traceHead"><h2>Timeline</h2><select id="severity" aria-label="Log severity"><option value="">All entries (${entries.length})</option><option value="warn">Warnings &amp; errors</option><option value="error">Errors only</option></select></div>
+ ${r.trace.dropped ? `<p>${r.trace.dropped} earlier entries omitted</p>` : ''}<ol></ol>`;
+    function draw() {
+      const severity = $('#severity').value;
+      const visible = entries.filter(
+        (e) => !severity || e.level === 'error' || e.level === severity,
+      );
+      body.querySelector('ol').innerHTML =
+        visible.map(logEntry).join('') || '<li class="empty">No matching log entries</li>';
+    }
+    $('#severity').onchange = draw;
+    draw();
+  } catch (err) {
+    body.textContent = err.message;
+  }
 }
 const value = (obj, k) => k.split('.').reduce((o, p) => o?.[p], obj);
 const display = (v, k) =>
@@ -366,6 +445,8 @@ async function render(reset = false) {
   const n = ++seq;
   if (reset) {
     dialog.close();
+    tracePanel.close();
+    statusGroup = '';
     filter = '';
     q = '';
     page = 0;
@@ -448,6 +529,10 @@ document.oninput = (e) => {
   }
 };
 document.onchange = (e) => {
+  if (e.target.id === 'statusGroup') {
+    statusGroup = e.target.value;
+    $('#rows').innerHTML = listRows();
+  }
   if (e.target.id === 'range') {
     range = Number(e.target.value);
     render();
@@ -496,9 +581,11 @@ view.onsubmit = async (e) => {
   }
 };
 document.onclick = async (e) => {
-  const target = e.target.closest('button,[data-record],[data-go]');
+  const target = e.target.closest('button,[data-record],[data-go],[data-trace]');
   if (!target) return;
   const d = target.dataset;
+  if (d.trace) return showTrace(d.trace);
+  if ('dismiss' in d) return tracePanel.close();
   if ('refresh' in d) render();
   if ('close' in d) dialog.close();
   if (d.go) location.hash = d.go;
@@ -529,7 +616,14 @@ document.onclick = async (e) => {
   }
 };
 setInterval(async () => {
-  if (!data || document.hidden || dialog.open || !['overview', 'activity'].includes(tab)) return;
+  if (
+    !data ||
+    document.hidden ||
+    dialog.open ||
+    tracePanel.open ||
+    !['overview', 'activity'].includes(tab)
+  )
+    return;
   const n = seq;
   try {
     const latest = await api('overview');

@@ -3,7 +3,7 @@ import { SlicerService } from '../services/slicer.service';
 import fs from 'fs';
 import path from 'path';
 import { createSliceJob } from '../services/slice-job.service';
-import { logger } from 'mnemonix';
+import { logger } from '../../../lib/logger.js';
 
 const slicerService = new SlicerService();
 

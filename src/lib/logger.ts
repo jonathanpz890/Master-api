@@ -1,5 +1,6 @@
 import { logger as mnemonixLogger } from 'mnemonix';
 
+import { channel } from 'node:diagnostics_channel';
 import { env } from '../config/env.js';
 
 type LogLevel = 'debug' | 'info' | 'warn' | 'error';
@@ -25,6 +26,7 @@ const configuredLevelPriority = (): number => {
   }
 };
 
+const requestLog = channel('atrium.request.log');
 const sensitiveKey = /authorization|cookie|password|secret|token|api[_-]?key|session|credential/i;
 
 const redactString = (value: string): string =>
@@ -61,6 +63,7 @@ const sanitize = (value: unknown, depth = 0): unknown => {
 const shouldLog = (level: LogLevel): boolean => levelPriority[level] >= configuredLevelPriority();
 
 const writeLog = (level: LogLevel, message: string, metadata?: LogMetadata): void => {
+  if (level !== 'debug' || shouldLog(level)) requestLog.publish({ level, message, metadata });
   if (!shouldLog(level)) return;
   const safeMetadata = metadata === undefined ? undefined : sanitize(metadata);
   mnemonixLogger[level](`[microserver-api] ${redactString(message)}`, safeMetadata);

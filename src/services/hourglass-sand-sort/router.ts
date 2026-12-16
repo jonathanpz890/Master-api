@@ -1,3 +1,4 @@
+import { logger } from '../../lib/logger.js';
 import { Router, type ErrorRequestHandler, type Request } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
@@ -42,6 +43,13 @@ const errors: ErrorRequestHandler = (error, req, res, _next) => {
         : error?.code === 11000
           ? new Failure(409, 'DUPLICATE')
           : new Failure(503, 'HOURGLASS_UNAVAILABLE');
+  if (e.status >= 500) {
+    logger.error('Hourglass request failed', {
+      code: e.code,
+      requestId: req.id,
+      error: error instanceof Error ? error : undefined,
+    });
+  }
   res.status(e.status).json({ code: e.code, requestId: req.id });
 };
 export function createHourglassRouter(): Router {
