@@ -59,3 +59,5 @@ Errors include code and requestId where available. Handle 400 invalid input, 401
 ## Service health
 
 Startup logs, the root status page and GET /health/ready include Hourglass Sand Sort (hourglassSandSort). Every 30 seconds the server checks MongoDB initialization, writable replica set or mongos availability, Firebase project configuration and migration mode. It logs outages and recovery without connection details. This does not authenticate to Firebase or verify optional providers. A failure degrades the summary while other services stay available. Hourglass routes retain their independent retry and error handling.
+
+Serve the dashboard directly from the API origin. Same-origin browser requests require no additional CORS allowlist entry.

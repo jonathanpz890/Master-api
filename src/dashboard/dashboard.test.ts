@@ -9,7 +9,7 @@ import { catalog } from './catalog.js';
 const key = 'test-only'.repeat(5);
 afterEach(() => vi.unstubAllEnvs());
 // Exercise Express and Node's real HTTP parser without opening a network port.
-function client() {
+function client(site?: string) {
   const server = createServer(createApp());
   return (path: string, body?: object, bearer = key) =>
     new Promise<{ status: number; text: string }>((resolve, reject) => {
@@ -35,6 +35,7 @@ function client() {
         [
           (body ? 'PATCH' : 'GET') + ' ' + path + ' HTTP/1.1',
           'Host: localhost',
+          ...(site ? ['Origin: https://console.example', 'Sec-Fetch-Site: ' + site] : []),
           'Connection: close',
           'Authorization: Bearer ' + bearer,
           'Content-Type: application/json',
@@ -123,4 +124,10 @@ it('updates live limits and preserves explicit dictionary options', async () => 
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+it('permits dashboard requests from the API itself and rejects other origins', async () => {
+  vi.stubEnv('DASHBOARD_KEY', key);
+  expect((await client('same-origin')('/dashboard/api/overview')).status).toBe(200);
+  expect((await client('cross-site')('/dashboard/api/overview')).status).toBe(403);
 });
