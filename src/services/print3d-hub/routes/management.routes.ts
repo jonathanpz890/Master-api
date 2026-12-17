@@ -1,3 +1,4 @@
+import articleRoutes from './articles';
 import {
   createProductInquiry,
   getProductInquiries,
@@ -35,6 +36,7 @@ import { imageUpload } from '../middleware/imageUpload.middleware';
 import rateLimit from 'express-rate-limit';
 
 const router = Router();
+router.use('/articles', articleRoutes);
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,

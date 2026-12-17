@@ -1,3 +1,5 @@
+import sharp from 'sharp';
+import { uploadImageToSpaces } from '../../../lib/spaces-storage.js';
 import { calculateUnitPrice, isMaterial, QUOTE_CURRENCY, VAT_RATE } from '../services/pricing.service';
 import { validateStudio } from '../models/productStudio';
 import { Request, Response } from 'express';
@@ -423,16 +425,17 @@ export const uploadImageController = async (req: Request, res: Response): Promis
       return;
     }
 
-    // Construct public URL
-    const configuredBaseUrl = process.env.BLUEPRINT_PUBLIC_BASE_URL?.replace(/\/$/, '');
-    const fileUrl = `${configuredBaseUrl || `${req.protocol}://${req.get('host')}`}/images/${req.file.filename}`;
-
-    res.status(200).json({
-      success: true,
-      url: fileUrl,
-    });
-  } catch (error: any) {
-    res.status(500).json({ error: 'Failed to upload image', message: error.message });
+    const file = req.file;
+    const metadata = await sharp(file.buffer, { limitInputPixels: 40000000 }).metadata().catch(() => null);
+    if (!metadata || !['png', 'jpeg', 'webp', 'gif'].includes(metadata.format) ||
+        file.mimetype !== 'image/' + metadata.format) {
+      res.status(415).json({ error: 'Invalid image' });
+      return;
+    }
+    const { url } = await uploadImageToSpaces('blueprint', file.buffer, file.mimetype, file.originalname);
+    res.json({ success: true, url });
+  } catch {
+    res.status(502).json({ error: 'Failed to store image' });
   }
 };
 

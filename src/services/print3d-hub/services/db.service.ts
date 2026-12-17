@@ -1,3 +1,4 @@
+import { migrateArticles } from './article-migration';
 import type { ProductStudio } from '../models/productStudio';
 import mongoose from 'mongoose-print3d';
 import fs from 'fs';
@@ -575,6 +576,7 @@ export class DBService {
 
     try {
       await mongoose.connect(uri);
+      void migrateArticles().catch((error) => logger.error('Blueprint article migration failed', error));
 
       // Auto seed filaments if empty
       const filamentCount = await FilamentModel.countDocuments();

@@ -107,6 +107,12 @@ export const catalog = {
     "GET /admin/players/:id/:section"
   ],
   "blueprint": [
+    "GET /api/articles",
+    "GET /api/articles/:slug",
+    "GET /api/articles/admin/all",
+    "POST /api/articles",
+    "PUT /api/articles/:id",
+    "DELETE /api/articles/:id",
     "GET /health",
     "POST /api/product-inquiries",
     "POST /api/auth/login",
