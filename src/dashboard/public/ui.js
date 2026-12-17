@@ -154,6 +154,19 @@ function breakdown(b) {
 function table(head, rows) {
   return `<div class="scroll"><table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${head.length}" class="empty">No matching records</td></tr>`}</tbody></table></div>`;
 }
+async function refreshMail() {
+  const node = $('#verification-status');
+  if (!node) return;
+  try {
+    const { enabled, history } = await api(game + '/mail-history');
+    const last = history[0];
+    node.textContent = enabled
+      ? 'Verification mail · ' + (last ? last.state + ' · ' + new Date(last.created).toLocaleString() : 'No recent requests')
+      : 'Verification mail disabled';
+  } catch {
+    node.textContent = 'Verification history unavailable';
+  }
+}
 function overview() {
   const bins = scope()[0]
     .bins.slice(-range)
@@ -181,7 +194,7 @@ function overview() {
  ${
    app
      ? app === game
-       ? '<section><h2>Player inbox</h2><a href="#hourglass-sand-sort/inbox">Send a message</a></section>'
+       ? '<section><h2>Player inbox</h2><a href="#hourglass-sand-sort/inbox">Send a message</a><p id="verification-status"></p></section>'
        : app === 'langory'
          ? lookup()
          : `<section id="counts"><h2>Data overview</h2><p>Loading collection totals…</p></section>`
@@ -485,6 +498,7 @@ async function render(reset = false) {
     view.innerHTML = `<div class="between heading"><div><h1>${app ? logo(app) : ''}${heading} ${app ? status(service()) : ''}</h1><p>${app ? '/api/v1/' + app : tab === 'overview' ? 'Traffic and health across your applications.' : ''}</p></div>
  ${tab === 'overview' ? `<select id="range" aria-label="Time range">${[15, 30, 60].map((v) => `<option value="${v}" ${v === range ? 'selected' : ''}>Last ${v} min</option>`).join('')}</select>` : ''}</div>${tabs()}
  ${tab === 'overview' ? overview() : tab === 'settings' ? settings() : tab === 'records' ? '<section class="panel" id="records"><p>Loading collections…</p></section>' : tab === 'inbox' ? '<section id="inbox"></section>' : tab === 'lookup' ? lookup() : listing()}`;
+    void refreshMail();
     if (tab === 'inbox') mountInbox($('#inbox'), token);
     if (app && app !== game && app !== 'langory' && ['overview', 'records'].includes(tab)) {
       const totals = await api(app + '/counts');
@@ -636,6 +650,7 @@ setInterval(async () => {
       fragment.innerHTML = overview();
       for (const s of ['.metrics', '.charts', '.panel'])
         if ($(s) && fragment.querySelector(s)) $(s).replaceWith(fragment.querySelector(s));
+      void refreshMail();
       if (app) $('.heading .badge').outerHTML = status(service());
     }
   } catch (err) {

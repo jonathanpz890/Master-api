@@ -1,3 +1,4 @@
+import { startMailWorker } from './services/hourglass-sand-sort/verification.js';
 import type { Server } from 'node:http';
 import { startHeartbeat } from 'mnemonix';
 
@@ -27,6 +28,7 @@ const logServiceSummary = (readiness: Readiness): void => {
 };
 
 startHeartbeat();
+const stopMail = startMailWorker();
 aiService.start();
 const app = createApp({ isReady: () => !shuttingDown, getReadiness });
 const server = app.listen(env.PORT, env.HOST, () => {
@@ -54,6 +56,7 @@ const shutdown = (signal: NodeJS.Signals): void => {
   if (shuttingDown) return;
   shuttingDown = true;
   stopHourglassChecks();
+  stopMail();
   logger.info('Graceful shutdown started', { signal });
 
   const forceExitTimer = setTimeout(() => {

@@ -133,11 +133,11 @@ for (const { route } of createHourglassRouter().stack) {
     )
       parameters.push({ in: 'header', name: 'Idempotency-Key', schema: { type: 'string' } });
     const endpoint = {
-      summary: title,
+      summary: path==='/auth/verification'?'Queue verification for the unverified Firebase password account':title,
       parameters,
       security: open ? [] : admin ? [{ bearer: [], actor: [], adminKey: [] }] : [{ bearer: [] }],
       responses: {
-        [path.startsWith('/auth/logout') || path === '/auth/account' ? '204' : '200']: {
+        [path.startsWith('/auth/logout') || path === '/auth/account' ? '204' : path==='/auth/verification'?'202':'200']: {
           description: 'Success',
         },
         default: { description: 'Error with code and requestId' },

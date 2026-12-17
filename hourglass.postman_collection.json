@@ -1021,7 +1021,7 @@
         "url": "{{baseUrl}}/analytics/events",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"eventId\": \"event_1\",\n  \"name\": \"level_start\",\n  \"sessionId\": \"session_1\",\n  \"timestamp\": \"2026-12-15T23:05:51.428Z\",\n  \"platform\": \"ios\",\n  \"version\": \"1.0.0\",\n  \"level\": 1,\n  \"palace\": 1,\n  \"properties\": {\n    \"assist\": false\n  }\n}"
+          "raw": "{\n  \"eventId\": \"event_1\",\n  \"name\": \"level_start\",\n  \"sessionId\": \"session_1\",\n  \"timestamp\": \"2026-12-17T01:38:34.436Z\",\n  \"platform\": \"ios\",\n  \"version\": \"1.0.0\",\n  \"level\": 1,\n  \"palace\": 1,\n  \"properties\": {\n    \"assist\": false\n  }\n}"
         },
         "header": [
           {
@@ -1050,7 +1050,7 @@
         "url": "{{baseUrl}}/analytics/events/batch",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"events\": [\n    {\n      \"eventId\": \"event_1\",\n      \"name\": \"level_start\",\n      \"sessionId\": \"session_1\",\n      \"timestamp\": \"2026-12-15T23:05:51.428Z\",\n      \"platform\": \"ios\",\n      \"version\": \"1.0.0\",\n      \"level\": 1,\n      \"palace\": 1,\n      \"properties\": {\n        \"assist\": false\n      }\n    }\n  ]\n}"
+          "raw": "{\n  \"events\": [\n    {\n      \"eventId\": \"event_1\",\n      \"name\": \"level_start\",\n      \"sessionId\": \"session_1\",\n      \"timestamp\": \"2026-12-17T01:38:34.436Z\",\n      \"platform\": \"ios\",\n      \"version\": \"1.0.0\",\n      \"level\": 1,\n      \"palace\": 1,\n      \"properties\": {\n        \"assist\": false\n      }\n    }\n  ]\n}"
         },
         "header": [
           {
@@ -1068,6 +1068,23 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST /auth/verification",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/verification",
+        "header": [
+          {
+            "key": "X-Game-Version",
+            "value": "1.0.0"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{firebaseToken}}"
           }
         ]
       }

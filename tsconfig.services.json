@@ -4,8 +4,8 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "lib": ["ES2023"],
-    "rootDir": "src/services",
-    "outDir": "dist/services",
+    "rootDir": "src",
+    "outDir": "dist",
     "allowJs": true,
     "checkJs": false,
     "noCheck": true,
@@ -15,7 +15,7 @@
   },
   "include": ["src/services/**/*.ts", "src/services/**/*.js"],
   "exclude": [
-    "src/services/hourglass-sand-sort/**/*.test.ts",
+    "src/services/**/*.test.ts",
     "src/services/**/scripts/**",
     "src/services/**/bbl_presets/**"
   ]

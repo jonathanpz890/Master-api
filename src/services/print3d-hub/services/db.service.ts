@@ -1,3 +1,4 @@
+import { orderMailEnabled } from './order-mail';
 import { migrateArticles } from './article-migration';
 import type { ProductStudio } from '../models/productStudio';
 import mongoose from 'mongoose-print3d';
@@ -642,7 +643,7 @@ export class DBService {
     return docs.map((doc) => this.mapOrder(doc));
   }
 
-  public static async addOrder(order: Omit<Order, 'id' | 'status' | 'createdAt'>): Promise<Order> {
+  public static async addOrder(order: Omit<Order, 'id' | 'status' | 'createdAt'>, locale: 'en' | 'he' = 'en'): Promise<Order> {
     // 1. Find or create the customer
     let customerDoc = await CustomerModel.findOne({ email: order.customer.email.toLowerCase() });
     if (!customerDoc) {
@@ -712,6 +713,7 @@ export class DBService {
     // 4. Create the order document
     const newOrderDoc = await OrderModel.create({
       id: orderId,
+      ...(orderMailEnabled() ? { mailLocale: locale, mailEvents: ['pending'] } : {}),
       customer: customerDoc._id,
       comments: order.customer.comments || '',
       models: order.models,
@@ -733,10 +735,14 @@ export class DBService {
     id: string,
     status: Order['status'],
   ): Promise<Order | null> {
-    const doc = await OrderModel.findOneAndUpdate({ id }, { status }, { new: true }).populate<{
-      customer: ICustomer;
-    }>('customer');
-    if (!doc) return null;
+    const updated = await OrderModel.findOneAndUpdate(
+      { id, status: { $ne: status } },
+      { $set: { status }, ...(orderMailEnabled() ? { $addToSet: { mailEvents: status } } : {}) },
+      { new: true, runValidators: true },
+    );
+    const result = updated ?? await OrderModel.findOne({ id });
+    if (!result) return null;
+    const doc = await result.populate<{ customer: ICustomer }>('customer');
     return this.mapOrder(doc);
   }
 

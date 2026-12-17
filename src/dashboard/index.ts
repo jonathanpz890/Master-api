@@ -251,6 +251,12 @@ export function dashboard(getReadiness: (() => Readiness) | undefined, limit: nu
     });
     res.json({ ok: true });
   });
+  api.get('/hourglass-sand-sort/mail-history', async (_req, res) => {
+    const { database } = await import('../services/hourglass-sand-sort/model.js');
+    const { mailHistory } = await import('../lib/mail-queue.js');
+    const { brandedVerification } = await import('../services/hourglass-sand-sort/verification.js');
+    res.json({ enabled: brandedVerification(), history: await mailHistory(await database()) });
+  });
   api.get('/:app/counts', async (req, res) => {
     const app = services.find((s) => s.id === req.params.app);
     if (!app) {
