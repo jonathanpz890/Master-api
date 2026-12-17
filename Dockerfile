@@ -20,6 +20,10 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
  && rm -rf /var/lib/apt/lists/* && mkdir -p /app/data && chown ubuntu:ubuntu /app/data
 COPY --from=slicer /opt/squashfs-root /opt/bambustudio
 COPY --from=build /usr/local/bin/node /usr/local/bin/node
+# AppImage extraction can leave root-only directories and launcher permissions.
+RUN chmod -R a+rX /opt/bambustudio \
+ && chmod a+rx /opt/bambustudio/AppRun \
+ && find /opt/bambustudio/usr/bin -type f -exec chmod a+rx {} +
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
@@ -27,6 +31,6 @@ COPY package.json ./
 COPY scripts/check-slicer.mjs ./scripts/
 ENV NODE_ENV=production HOME=/home/ubuntu LIBGL_ALWAYS_SOFTWARE=1
 USER ubuntu
-RUN node scripts/check-slicer.mjs
+RUN test -x /opt/bambustudio/AppRun && node scripts/check-slicer.mjs
 EXPOSE 3000
 CMD ["node", "dist/main.js"]
