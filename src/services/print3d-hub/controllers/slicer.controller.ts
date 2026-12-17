@@ -1,12 +1,11 @@
 import { calculateUnitPrice, isMaterial, QUOTE_CURRENCY, VAT_RATE } from '../services/pricing.service';
 import { Request, Response } from 'express';
-import { SlicerService } from '../services/slicer.service';
+import { sliceForQuote } from '../services/cloud-slicer';
 import fs from 'fs';
 import path from 'path';
 import { createSliceJob } from '../services/slice-job.service';
 import { logger } from '../../../lib/logger.js';
 
-const slicerService = new SlicerService();
 
 export const sliceModelController = async (req: Request, res: Response): Promise<void> => {
   const file = req.file;
@@ -46,6 +45,9 @@ export const sliceModelController = async (req: Request, res: Response): Promise
     return;
   }
 
+  const cancellation = new AbortController();
+  const cancel = () => cancellation.abort();
+  res.once('close', cancel);
   try {
     logger.info('Slicing requested', {
       filename: file.filename,
@@ -55,11 +57,12 @@ export const sliceModelController = async (req: Request, res: Response): Promise
       layerHeight: parsedLayerHeight,
     });
 
-    const result = await slicerService.sliceModel(
+    const result = await sliceForQuote(
       file.path,
       normalizedMaterial,
       parsedInfill,
       parsedLayerHeight,
+      cancellation.signal,
     );
 
     const securedResult = await createSliceJob(result);
@@ -92,6 +95,12 @@ export const sliceModelController = async (req: Request, res: Response): Promise
       } catch (err) {
         // ignore
       }
+    }
+
+    if (res.destroyed) return;
+    if (error.message === 'SLICER_TIMEOUT') {
+      res.status(504).json({ error: 'Slicing timed out', message: 'Try a simpler model.' });
+      return;
     }
 
     if (error.message === 'MODEL_TOO_LARGE') {
@@ -127,5 +136,7 @@ export const sliceModelController = async (req: Request, res: Response): Promise
       error: 'Slicing engine failure',
       message: 'Slicing execution failed',
     });
+  } finally {
+    res.off('close', cancel);
   }
 };

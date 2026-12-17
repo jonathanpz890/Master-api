@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events';
 import { afterEach, expect, it, vi } from 'vitest';
 import { DBService } from '../services/db.service';
 import OrderModel from '../models/Order';
@@ -13,7 +14,7 @@ vi.mock('../services/slice-job.service', () => ({
   deleteSliceJob: vi.fn(),
 }));
 afterEach(() => vi.restoreAllMocks());
-const response = () => ({ status: vi.fn().mockReturnThis(), json: vi.fn() });
+const response = () => Object.assign(new EventEmitter(), { status: vi.fn().mockReturnThis(), json: vi.fn() });
 
 it.each([
   ['PLA', 10],
@@ -33,6 +34,7 @@ it.each([
     res as never,
   );
   expect(res.status).toHaveBeenCalledWith(200);
+  expect(res.listenerCount('close')).toBe(0);
   const pricing = res.json.mock.calls[0][0].data.pricing;
   expect(pricing).toMatchObject({ currency: 'ILS', vatRate: 0.18, materialCost: cost });
   expect(pricing.setupCost).toBeCloseTo(25.9);

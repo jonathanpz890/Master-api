@@ -94,3 +94,21 @@ The orderMessage renderer in src/services/print3d-hub/services/order-mail.ts sup
 Build the gateway from the root Dockerfile on Linux amd64. The Node buildpack alone lacks Bambu Studio, xvfb-run and xauth. Use the Dockerfile as the DigitalOcean master-api build source, leave the run command unset to use the image command, retain the configured HTTP port via PORT and keep secrets runtime-only. Leave BLUEPRINT_BAMBU_STUDIO_PATH unset for the packaged /opt/bambustudio/AppRun. The legacy projects/print3d-hub image serves a different application.
 
 The image verifies the upstream AppImage checksum, grants read and execute access to AppRun and bin/bambu-studio, lists runtime library dependencies and runs node scripts/check-slicer.mjs as the runtime user. This slices a generated 10 mm cube with the compiled gateway presets and requires positive print time and filament weight. Run it locally after npm run build with Bambu Studio installed. After rollout POST a multipart STL in file to /api/v1/blueprint/api/slice and check HTTP 200, fileKey and ILS pricing. This additionally checks upload retention and MongoDB. Missing executables return 503. Uploaded files on local disk do not survive instance replacement.
+
+The gateway allows one active slice per process to limit memory contention. Additional requests receive 429. A disconnected client cancels the native process group on Linux and macOS. The 120 second engine deadline returns 504 and excludes upload and database time. Log entries record process duration by run ID. Large meshes can exceed the memory available on small instances even with concurrency limited to one.
+
+### Optional private Blueprint slicing worker
+
+Leave both worker variables unset for local Bambu execution. In remote mode the API keeps the multipart quote contract, validates settings, streams the STL over TLS using HTTP/2, verifies positive weight and print duration and owns pricing, file retention and MongoDB jobs. The worker writes an isolated temporary copy and removes it after processing. No Spaces upload is needed. A failed remote call must never run Bambu on the small API instance. The API deadline for worker transfer and processing is 150 seconds, with a 120 second native process limit. The initial browser upload adds time. Retained models still depend on the API instance's filesystem.
+
+Deploy the repository Dockerfile using the restricted .gcloudignore source context. Enable Cloud Run, Cloud Build and Artifact Registry with billing linked in atrium-518001. Create a dedicated blueprint-worker runtime account without application roles. Keep Cloud Run IAM enforcement enabled, remove any public invocation bindings and grant only the dedicated blueprint-invoker service account the service-level roles/run.invoker permission for API access.
+
+```sh
+gcloud run deploy blueprint-slicer --project=atrium-518001 --region=europe-west3 --source=. \
+  --build-service-account=projects/atrium-518001/serviceAccounts/blueprint-builder@atrium-518001.iam.gserviceaccount.com \
+  --command=node --args=dist/services/print3d-hub/slicer-worker.js --use-http2 \
+  --service-account=blueprint-worker@atrium-518001.iam.gserviceaccount.com \
+  --no-allow-unauthenticated --cpu=4 --cpu-boost --memory=4Gi --concurrency=1 --min=0 --max=1 --timeout=155
+```
+
+On the API alone set BLUEPRINT_SLICER_URL to the default HTTPS service origin without a trailing slash and BLUEPRINT_SLICER_CREDENTIALS_BASE64 to the base64-encoded PKCS8 PEM signing key for the blueprint-slicing federation pool in an encrypted runtime secret. Base64 alone provides no secrecy. Register only its public RSA key (blueprint-v1) with the digitalocean OIDC provider. Restrict the provider to subject blueprint-api and grant that subject roles/iam.workloadIdentityUser only on blueprint-invoker. Google exchanges five-minute assertions for temporary credentials. Never reuse Firebase credentials. Verify anonymous calls are denied and a large authenticated model finishes before routing customers. Run npm run check for transport, validation and process tests. Verify the deployed quote page separately with a file over 32 MiB and check price, weight and duration. The worker does not require a database or mail credentials.
