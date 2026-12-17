@@ -1,16 +1,30 @@
-import { getApps, initializeApp } from 'firebase-admin/app';
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { Passport, Strategy } from 'passport';
 import type { Request, RequestHandler } from 'express';
 import { day, database, check, hash, users, rows, name, fresh, Failure, atomic } from './model.js';
 const providers = ['apple.com', 'google.com', 'facebook.com', 'password'];
+export function firebaseOptions(projectId: string, encoded?: string) {
+  if (!encoded) return { projectId };
+  try {
+    const account = JSON.parse(Buffer.from(encoded, 'base64').toString('utf8'));
+    if (account.type === 'service_account' && account.project_id === projectId)
+      return { projectId, credential: cert(account) };
+  } catch {
+    // Never log credential parser errors or private key material.
+  }
+  throw new Failure(503, 'HOURGLASS_AUTH_UNAVAILABLE');
+}
 export function firebase() {
   const projectId = process.env.HOURGLASS_FIREBASE_PROJECT_ID;
   check(projectId, 503, 'HOURGLASS_AUTH_UNAVAILABLE');
   return (
     getApps().find((a) => a.name === 'hourglass-sand-sort') ??
-    initializeApp({ projectId }, 'hourglass-sand-sort')
+    initializeApp(
+      firebaseOptions(projectId, process.env.HOURGLASS_FIREBASE_CREDENTIALS_BASE64),
+      'hourglass-sand-sort',
+    )
   );
 }
 async function tokenIdentity(req: Request) {
