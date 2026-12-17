@@ -32,6 +32,7 @@ export interface Order {
     price: number;
     fileKey?: string;
   }[];
+  currency?: 'ILS' | 'USD';
   subtotal: number;
   vatAmount: number;
   totalWithVat: number;
@@ -620,6 +621,7 @@ export class DBService {
         price: m.price,
         fileKey: m.fileKey,
       })),
+      ...(doc.currency ? { currency: doc.currency } : {}),
       subtotal: doc.subtotal,
       vatAmount: doc.vatAmount,
       totalWithVat: doc.totalWithVat,
@@ -711,6 +713,7 @@ export class DBService {
       customer: customerDoc._id,
       comments: order.customer.comments || '',
       models: order.models,
+      currency: order.currency,
       subtotal: order.subtotal,
       vatAmount: order.vatAmount,
       totalWithVat: order.totalWithVat,

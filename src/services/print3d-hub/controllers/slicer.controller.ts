@@ -1,3 +1,4 @@
+import { calculateUnitPrice, isMaterial, QUOTE_CURRENCY, VAT_RATE } from '../services/pricing.service';
 import { Request, Response } from 'express';
 import { SlicerService } from '../services/slicer.service';
 import fs from 'fs';
@@ -37,8 +38,8 @@ export const sliceModelController = async (req: Request, res: Response): Promise
     return;
   }
 
-  const validMaterials = ['PLA', 'PETG', 'TPU'];
-  if (!validMaterials.includes(material.toUpperCase())) {
+  const normalizedMaterial = typeof material === 'string' ? material.toUpperCase() : '';
+  if (!isMaterial(normalizedMaterial)) {
     // Delete file before returning error
     if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
     res.status(400).json({ error: 'Material must be one of: PLA, PETG, TPU' });
@@ -56,7 +57,7 @@ export const sliceModelController = async (req: Request, res: Response): Promise
 
     const result = await slicerService.sliceModel(
       file.path,
-      material.toUpperCase(),
+      normalizedMaterial,
       parsedInfill,
       parsedLayerHeight,
     );
@@ -72,7 +73,14 @@ export const sliceModelController = async (req: Request, res: Response): Promise
 
     res.status(200).json({
       success: true,
-      data: securedResult,
+      data: {
+        ...securedResult,
+        pricing: {
+          ...calculateUnitPrice(normalizedMaterial, result.weightg, result.timeSeconds),
+          currency: QUOTE_CURRENCY,
+          vatRate: VAT_RATE,
+        },
+      },
     });
   } catch (error: any) {
     logger.error('Slicing request failed', error);
