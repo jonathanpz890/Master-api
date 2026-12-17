@@ -1,11 +1,15 @@
-import { calculateUnitPrice, isMaterial, QUOTE_CURRENCY, VAT_RATE } from '../services/pricing.service';
+import {
+  calculateUnitPrice,
+  isMaterial,
+  QUOTE_CURRENCY,
+  VAT_RATE,
+} from '../services/pricing.service';
 import { Request, Response } from 'express';
 import { sliceForQuote } from '../services/cloud-slicer';
 import fs from 'fs';
 import path from 'path';
 import { createSliceJob } from '../services/slice-job.service';
 import { logger } from '../../../lib/logger.js';
-
 
 export const sliceModelController = async (req: Request, res: Response): Promise<void> => {
   const file = req.file;
@@ -64,8 +68,8 @@ export const sliceModelController = async (req: Request, res: Response): Promise
       parsedLayerHeight,
       cancellation.signal,
     );
-
-    const securedResult = await createSliceJob(result);
+    const pricing = calculateUnitPrice(normalizedMaterial, result.weightg, result.timeSeconds);
+    const securedResult = await createSliceJob(result, pricing.total);
     try {
       fs.renameSync(file.path, path.join(path.dirname(file.path), securedResult.fileKey!));
     } catch (renameError) {
@@ -79,7 +83,7 @@ export const sliceModelController = async (req: Request, res: Response): Promise
       data: {
         ...securedResult,
         pricing: {
-          ...calculateUnitPrice(normalizedMaterial, result.weightg, result.timeSeconds),
+          ...pricing,
           currency: QUOTE_CURRENCY,
           vatRate: VAT_RATE,
         },
@@ -128,7 +132,9 @@ export const sliceModelController = async (req: Request, res: Response): Promise
     }
 
     if (error.message === 'SLICER_UNAVAILABLE') {
-      res.status(503).json({ error: 'Slicing engine unavailable', message: 'Please try again later.' });
+      res
+        .status(503)
+        .json({ error: 'Slicing engine unavailable', message: 'Please try again later.' });
       return;
     }
 

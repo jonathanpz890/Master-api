@@ -5,23 +5,29 @@ import type { SlicingResult } from './slicer.service';
 
 interface SliceJob extends Required<Omit<SlicingResult, 'fileKey'>> {
   fileKey: string;
+  unitPrice?: number;
   expiresAt: number;
 }
 
 const JOB_TTL_MS = 30 * 60 * 1000;
 
-export const createSliceJob = async (result: SlicingResult): Promise<SlicingResult> => {
+export const createSliceJob = async (
+  result: SlicingResult,
+  unitPrice?: number,
+) => {
   const fileKey = `${randomUUID()}.stl`;
+  const expiresAt = new Date(Date.now() + JOB_TTL_MS);
   await SliceJobModel.create({
+    unitPrice,
     fileKey,
     weightg: result.weightg,
     timeSeconds: result.timeSeconds,
     layerHeight: result.layerHeight,
     infillDensity: result.infillDensity,
     material: result.material,
-    expiresAt: new Date(Date.now() + JOB_TTL_MS),
+    expiresAt,
   });
-  return { ...result, fileKey };
+  return { ...result, fileKey, expiresAt };
 };
 
 export const getSliceJob = async (fileKey: unknown): Promise<SliceJob | null> => {
@@ -30,6 +36,7 @@ export const getSliceJob = async (fileKey: unknown): Promise<SliceJob | null> =>
   if (!job) return null;
 
   return {
+    unitPrice: job.unitPrice,
     fileKey: job.fileKey,
     weightg: job.weightg,
     timeSeconds: job.timeSeconds,

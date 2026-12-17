@@ -118,6 +118,7 @@ export class SlicerService {
       // 1. Resolve and modify process preset
       const processJson = this.resolveConfig(presets.processPath);
       processJson.sparse_infill_density = `${infill}%`;
+      if (infill === 100) processJson.sparse_infill_pattern = "concentric";
       fs.writeFileSync(tempProcessPath, JSON.stringify(processJson, null, 4));
 
       // 2. Resolve and modify machine preset
