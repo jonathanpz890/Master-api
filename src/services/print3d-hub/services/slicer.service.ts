@@ -1,4 +1,4 @@
-import { execFile } from 'child_process';
+import { runSlicer } from './slicer-process';
 import fs from 'fs';
 import path from 'path';
 
@@ -16,7 +16,7 @@ export interface SlicingResult {
 
 export class SlicerService {
   private static activeJobs = 0;
-  private static readonly MAX_CONCURRENT_JOBS = 2;
+  private static readonly MAX_CONCURRENT_JOBS = 1;
   private getSystemBblDir(): string {
     return path.resolve(__dirname, '../bbl_presets');
   }
@@ -91,6 +91,7 @@ export class SlicerService {
     material: string,
     infill: number,
     layerHeight: number,
+    signal?: AbortSignal,
   ): Promise<SlicingResult> {
     if (SlicerService.activeJobs >= SlicerService.MAX_CONCURRENT_JOBS) {
       throw new Error('SLICER_BUSY');
@@ -159,41 +160,12 @@ export class SlicerService {
 
         logger.info('Slicing job started', { runId, material, infill, layerHeight });
 
-        return new Promise<void>((resolve, reject) => {
-          execFile(
-            executable,
-            args,
-            { timeout: 5 * 60 * 1000, maxBuffer: 1024 * 1024 },
-            (error, stdout, stderr) => {
-              if (error) {
-                logger.error('Slicer CLI failed', { runId, code: error.code, signal: error.signal });
-                if (error.code === 'ENOENT' || error.code === 'EACCES' || error.code === 127) {
-                  return reject(new Error('SLICER_UNAVAILABLE'));
-                }
-
-                const combinedOutput = `${stdout}\n${stderr}`;
-                if (
-                  combinedOutput.includes('Nothing to be sliced') ||
-                  combinedOutput.includes('no object is fully inside') ||
-                  combinedOutput.includes('printable_height')
-                ) {
-                  return reject(new Error('MODEL_TOO_LARGE'));
-                }
-                if (
-                  combinedOutput.includes('Loading of a model file failed') ||
-                  combinedOutput.includes('empty file')
-                ) {
-                  return reject(new Error('INVALID_STL_FILE'));
-                }
-
-                return reject(
-                  new Error(`Slicing failed with exit code ${error.code}`),
-                );
-              }
-              resolve();
-            },
-          );
-        });
+        const started = Date.now();
+        try {
+          await runSlicer(executable, args, signal);
+        } finally {
+          logger.info('Slicer process ended', { runId, durationMs: Date.now() - started });
+        }
       };
 
       // 4. Try to slice at 100% scale
