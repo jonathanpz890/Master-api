@@ -1,3 +1,4 @@
+import { calculateUnitPrice, isMaterial, QUOTE_CURRENCY, VAT_RATE } from '../services/pricing.service';
 import { validateStudio } from '../models/productStudio';
 import { Request, Response } from 'express';
 import { DBService } from '../services/db.service';
@@ -126,11 +127,6 @@ export const addOrderController = async (req: Request, res: Response): Promise<v
     return;
   }
 
-  const rates: Record<string, { rate: number; density: number }> = {
-    PLA: { rate: 0.18, density: 1.24 },
-    PETG: { rate: 0.18, density: 1.27 },
-    TPU: { rate: 0.26, density: 1.21 },
-  };
   const authoritativeModels = await Promise.all(
     models.map(async (model: any) => {
       const job = await getSliceJob(model?.fileKey);
@@ -138,7 +134,7 @@ export const addOrderController = async (req: Request, res: Response): Promise<v
       const quantity = Number(model?.quantity);
       if (
         !job ||
-        !rates[material] ||
+        !isMaterial(material) ||
         !Number.isInteger(quantity) ||
         quantity < 1 ||
         quantity > 100 ||
@@ -146,9 +142,7 @@ export const addOrderController = async (req: Request, res: Response): Promise<v
         job.fileKey !== model.fileKey
       )
         return null;
-      const costs = rates[material];
-      const unitPrice =
-        7 + job.weightg * (costs.rate / costs.density) + (job.timeSeconds / 3600) * 0.9;
+      const unitPrice = calculateUnitPrice(material, job.weightg, job.timeSeconds).total;
       return {
         name: typeof model.name === 'string' ? model.name.slice(0, 255) : 'Untitled model',
         size: Number.isFinite(Number(model.size)) ? Number(model.size) : 0,
@@ -174,13 +168,14 @@ export const addOrderController = async (req: Request, res: Response): Promise<v
   const subtotal = Number(
     authoritativeModels.reduce((sum: number, model: any) => sum + model.price, 0).toFixed(2),
   );
-  const vatAmount = Number((subtotal * 0.17).toFixed(2));
+  const vatAmount = Number((subtotal * VAT_RATE).toFixed(2));
   const totalWithVat = Number((subtotal + vatAmount).toFixed(2));
 
   try {
     const newOrder = await DBService.addOrder({
       customer,
       models: authoritativeModels,
+      currency: QUOTE_CURRENCY,
       subtotal,
       vatAmount,
       totalWithVat,

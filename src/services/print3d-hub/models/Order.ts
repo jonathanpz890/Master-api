@@ -19,6 +19,7 @@ export interface IOrder extends Document {
   customer: mongoose.Types.ObjectId; // Reference to Customer document
   comments?: string;
   models: IOrderModel[];
+  currency?: 'ILS' | 'USD';
   subtotal: number;
   vatAmount: number;
   totalWithVat: number;
@@ -47,6 +48,7 @@ const OrderSchema: Schema = new Schema({
   customer: { type: Schema.Types.ObjectId, ref: 'Customer', required: true },
   comments: { type: String, default: '' },
   models: [OrderModelSchema],
+  currency: { type: String, enum: ['ILS', 'USD'] },
   subtotal: { type: Number, required: true },
   vatAmount: { type: Number, required: true },
   totalWithVat: { type: Number, required: true },
