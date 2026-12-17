@@ -95,7 +95,6 @@ export class SlicerService {
     if (SlicerService.activeJobs >= SlicerService.MAX_CONCURRENT_JOBS) {
       throw new Error('SLICER_BUSY');
     }
-    SlicerService.activeJobs++;
     const presets = this.getPresetPaths(layerHeight, material);
 
     // Create unique temporary directory for this slice job
@@ -104,15 +103,17 @@ export class SlicerService {
       process.env.BLUEPRINT_TEMP_DIR ?? path.resolve(process.cwd(), 'data/print3d-hub/temp'),
       `jobs/${runId}`,
     );
-    fs.mkdirSync(tempDir, { recursive: true });
+
 
     const tempProcessPath = path.join(tempDir, 'process.json');
     const tempMachinePath = path.join(tempDir, 'machine.json');
     const tempFilamentPath = path.join(tempDir, 'filament.json');
 
     let success = false;
+    SlicerService.activeJobs++;
 
     try {
+      fs.mkdirSync(tempDir, { recursive: true });
       // 1. Resolve and modify process preset
       const processJson = this.resolveConfig(presets.processPath);
       processJson.sparse_infill_density = `${infill}%`;
@@ -165,7 +166,10 @@ export class SlicerService {
             { timeout: 5 * 60 * 1000, maxBuffer: 1024 * 1024 },
             (error, stdout, stderr) => {
               if (error) {
-                logger.error('Slicer CLI failed', { runId, code: error.code, stderr, stdout });
+                logger.error('Slicer CLI failed', { runId, code: error.code, signal: error.signal });
+                if (error.code === 'ENOENT' || error.code === 'EACCES' || error.code === 127) {
+                  return reject(new Error('SLICER_UNAVAILABLE'));
+                }
 
                 const combinedOutput = `${stdout}\n${stderr}`;
                 if (
@@ -183,7 +187,7 @@ export class SlicerService {
                 }
 
                 return reject(
-                  new Error(`Slicing failed with exit code ${error.code}: ${error.message}`),
+                  new Error(`Slicing failed with exit code ${error.code}`),
                 );
               }
               resolve();

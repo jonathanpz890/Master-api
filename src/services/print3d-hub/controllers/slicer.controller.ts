@@ -118,9 +118,14 @@ export const sliceModelController = async (req: Request, res: Response): Promise
       return;
     }
 
+    if (error.message === 'SLICER_UNAVAILABLE') {
+      res.status(503).json({ error: 'Slicing engine unavailable', message: 'Please try again later.' });
+      return;
+    }
+
     res.status(500).json({
       error: 'Slicing engine failure',
-      message: error.message || 'Slicing execution failed',
+      message: 'Slicing execution failed',
     });
   }
 };

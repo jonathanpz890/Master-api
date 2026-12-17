@@ -1,0 +1,11 @@
+**
+!package.json
+!package-lock.json
+!tsconfig*.json
+!src/
+!src/**
+!scripts/
+!scripts/check-slicer.mjs
+**/.env*
+**/*.pem
+**/*.key
