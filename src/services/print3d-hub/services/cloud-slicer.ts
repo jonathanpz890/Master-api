@@ -1,3 +1,4 @@
+import { providerQuote } from './cloudslicer3d';
 import { sign } from 'node:crypto';
 import { IdentityPoolClient, Impersonated, IdTokenClient } from 'google-auth-library';
 import { connect } from 'node:http2';
@@ -123,10 +124,26 @@ export async function sliceForQuote(
 ) {
   const origin = process.env.BLUEPRINT_SLICER_URL;
   const key = process.env.BLUEPRINT_SLICER_CREDENTIALS_BASE64;
+  const deadline = AbortSignal.any([signal, AbortSignal.timeout(150_000)]);
+  if (process.env.BLUEPRINT_CLOUDSLICER_TOKEN) {
+    try {
+      const quote = await providerQuote(
+        file,
+        material,
+        infill,
+        height,
+        AbortSignal.any([deadline, AbortSignal.timeout(75_000)]),
+      );
+      if (quote) return quote;
+    } catch {
+      if (signal.aborted) throw new Error('SLICER_CANCELLED');
+      console.warn('Cloud Slicer unavailable for Blueprint quote');
+    }
+    if (!origin || !key) throw new Error('SLICER_UNAVAILABLE');
+  }
   if (!origin && !key) return local.sliceModel(file, material, infill, height, signal);
   if (!origin || !/^https:\/\/blueprint-slicer-[a-z0-9.-]+\.run\.app$/.test(origin) || !key)
     throw new Error('SLICER_UNAVAILABLE');
-  const deadline = AbortSignal.any([signal, AbortSignal.timeout(150_000)]);
   try {
     const token = await bearer(origin, key).catch(() => {
       throw new Error('SLICER_UNAVAILABLE');

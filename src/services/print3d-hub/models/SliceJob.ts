@@ -7,11 +7,13 @@ export interface ISliceJob extends Document {
   layerHeight: number;
   infillDensity: number;
   material: string;
+  unitPrice?: number;
   expiresAt: Date;
 }
 
 const SliceJobSchema = new Schema<ISliceJob>(
   {
+    unitPrice: Number,
     fileKey: { type: String, required: true, unique: true, index: true },
     weightg: { type: Number, required: true },
     timeSeconds: { type: Number, required: true },

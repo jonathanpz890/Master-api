@@ -112,7 +112,9 @@ export const addOrderController = async (req: Request, res: Response): Promise<v
     !customer.email ||
     !models ||
     !Array.isArray(models) ||
-    models.length === 0
+    models.length === 0 ||
+    models.length > 100 ||
+    new Set(models.map((m) => m?.fileKey)).size !== models.length
   ) {
     res.status(400).json({ error: 'Invalid order request payload' });
     return;
@@ -141,10 +143,12 @@ export const addOrderController = async (req: Request, res: Response): Promise<v
         quantity < 1 ||
         quantity > 100 ||
         job.material !== material ||
+        (model.infill !== undefined && Number(model.infill) !== job.infillDensity) ||
+        (model.layerHeight !== undefined && Number(model.layerHeight) !== job.layerHeight) ||
         job.fileKey !== model.fileKey
       )
         return null;
-      const unitPrice = calculateUnitPrice(material, job.weightg, job.timeSeconds).total;
+      const unitPrice = job.unitPrice ?? calculateUnitPrice(material, job.weightg, job.timeSeconds).total;
       return {
         name: typeof model.name === 'string' ? model.name.slice(0, 255) : 'Untitled model',
         size: Number.isFinite(Number(model.size)) ? Number(model.size) : 0,
