@@ -1,3 +1,4 @@
+import { startOrderMail } from './services/order-mail';
 import express, { type Router } from 'express';
 import fs from 'node:fs';
 import mongoose from 'mongoose-print3d';
@@ -16,6 +17,7 @@ export const initializePrint3dHub = (): Promise<void> => {
   initialization ??= (async () => {
     validateAuthConfiguration();
     await DBService.connectDB();
+    startOrderMail();
   })().catch((error: unknown) => {
     logger.error('Print3D Hub service initialization failed', error);
     initialization = undefined;

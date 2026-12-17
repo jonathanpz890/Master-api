@@ -36,6 +36,7 @@ export const catalog = {
     "POST /admin/missions",
     "POST /admin/inbox",
     "POST /analytics/events/batch",
+    "POST /auth/verification",
     "DELETE /auth/account",
     "POST /auth/login",
     "GET /auth/session",

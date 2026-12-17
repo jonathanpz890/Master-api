@@ -1,3 +1,4 @@
+import { brandedVerification, requestVerification } from './verification.js';
 import { logger } from '../../lib/logger.js';
 import { Router, type ErrorRequestHandler, type Request } from 'express';
 import { rateLimit } from 'express-rate-limit';
@@ -47,7 +48,7 @@ const errors: ErrorRequestHandler = (error, req, res, _next) => {
     logger.error('Hourglass request failed', {
       code: e.code,
       requestId: req.id,
-      error: error instanceof Error ? error : undefined,
+      error: req.path !== '/auth/verification' && error instanceof Error ? error : undefined,
     });
   }
   res.status(e.status).json({ code: e.code, requestId: req.id });
@@ -67,6 +68,7 @@ export function createHourglassRouter(): Router {
         ? {
             version: doc?.version ?? 0,
             minVersion: config.minVersion,
+            brandedVerification: brandedVerification(),
             maintenance: config.maintenance,
           }
         : { ...config, version: doc?.version ?? 0 },
@@ -89,6 +91,7 @@ export function createHourglassRouter(): Router {
     }
     next();
   });
+  r.post('/auth/verification', rateLimit({ windowMs: 60000, limit: 10 }), requestVerification);
   r.use(authenticate);
   r.delete('/auth/account', async (_req, res) => {
     check(

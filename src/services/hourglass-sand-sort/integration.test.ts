@@ -1,3 +1,4 @@
+import { deliverVerification } from './verification.js';
 import { checkHourglass, getReadiness } from '../../lib/service-readiness.js';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { MongoMemoryReplSet } from 'mongodb-memory-server-core';
@@ -28,6 +29,9 @@ vi.mock('@apple/app-store-server-library', () => ({
 }));
 vi.mock('firebase-admin/auth', () => ({
   getAuth: () => ({
+    getUser: async (uid: string) => ({ email: uid + '@example.com', emailVerified: false }),
+    generateEmailVerificationLink: async (email: string) =>
+      'https://example.com/verify?user=' + email + '&oobCode=private-code',
     verifyIdToken: async (uid: string, verify: boolean) => {
       if (!verify || uid === 'revoked') throw { code: 'auth/id-token-revoked' };
       return {
@@ -36,7 +40,8 @@ vi.mock('firebase-admin/auth', () => ({
         iss: 'https://securetoken.google.com/test',
         exp: Date.now() / 1000 + 3600,
         auth_time: Date.now() / 1000,
-        email_verified: uid !== 'bad',
+        email_verified: !['bad', 'retry', 'changed', 'unknown'].includes(uid),
+        email: uid === 'changed' ? 'old@example.com' : uid + '@example.com',
         firebase: { sign_in_provider: 'password' },
       };
     },
@@ -62,6 +67,7 @@ const a = api('alice'),
 beforeAll(async () => {
   repl = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   for (const [k, v] of Object.entries({
+    HOURGLASS_BRANDED_VERIFICATION: 'false',
     HOURGLASS_FIREBASE_PROJECT_ID: 'test',
     HOURGLASS_MONGO_URI: repl.getUri(),
     HOURGLASS_MONGO_DB: 'hourglass_test',
@@ -427,4 +433,91 @@ test('dashboard sends one audited message only to the selected player', async ()
   expect(
     await rows(await database(), 'adminAudit').countDocuments({ _id: first.body.messageId }),
   ).toBe(1);
+});
+
+test('verification opt-in, duplicate suppression, send-only Gmail transport and private dashboard history', async () => {
+  const gateway = createApp();
+  const mailClient = (uid: string) => ({
+    get: (path: string) =>
+      request(gateway)
+        .get('/api/v1/hourglass-sand-sort' + path)
+        .set('Authorization', 'Bearer ' + uid),
+    post: (path: string) =>
+      request(gateway)
+        .post('/api/v1/hourglass-sand-sort' + path)
+        .set('Authorization', 'Bearer ' + uid),
+  });
+  const path = '/auth/verification';
+  const client = mailClient('bad');
+  const db = await database();
+  const queue = rows(db, 'verificationMail');
+  expect((await client.get('/config/version').expect(200)).body.brandedVerification).toBe(false);
+  expect((await client.post(path).expect(503)).body.code).toBe('BRANDED_MAIL_DISABLED');
+  const calls = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ access_token: 'mock', expires_in: 3600 }))
+    .mockResolvedValueOnce(Response.json({ id: 'sent' }));
+  vi.stubGlobal('fetch', calls);
+  try {
+    for (const [k, v] of Object.entries({
+      HOURGLASS_BRANDED_VERIFICATION: 'true',
+      HOURGLASS_MAIL_FROM: 'game@example.com',
+      MAIL_GOOGLE_CLIENT_ID: 'unit.apps.googleusercontent.com',
+      MAIL_GOOGLE_CLIENT_SECRET: 'mock',
+      MAIL_GOOGLE_REFRESH_TOKEN: 'test-refresh',
+    }))
+      vi.stubEnv(k, v);
+    expect((await client.get('/config/version').expect(200)).body.brandedVerification).toBe(true);
+    await mailClient('revoked').post(path).expect(401);
+    await mailClient('bob').post(path).expect(403);
+    await client.get('/profile').expect(401);
+    const send = () =>
+      client.post(path).set('Accept-Language', 'he').send({ to: 'other@example.com' });
+    const result = await Promise.all([send(), send()]);
+    expect(result.map((r) => r.status).sort()).toEqual([202, 429]);
+    expect(await queue.countDocuments()).toBe(1);
+    expect(JSON.stringify(await queue.findOne())).not.toMatch(/@|oobCode|private-code/);
+    await Promise.all([deliverVerification(), deliverVerification()]);
+    expect(calls).toHaveBeenCalledTimes(2);
+    const [url, options] = calls.mock.calls[1]!;
+    expect(url).toBe('https://gmail.googleapis.com/gmail/v1/users/me/messages/send');
+    const mime = Buffer.from(JSON.parse(options.body).raw, 'base64url').toString();
+    expect(mime).toContain('To: bad@example.com');
+    expect(mime).not.toContain('other@example.com');
+    const html = Buffer.from(
+      mime.split('text/html')[1]!.split('\r\n\r\n')[1]!.split('\r\n--')[0]!,
+      'base64',
+    ).toString();
+    expect(html).toContain('dir="rtl"');
+    expect(html).toContain('&amp;oobCode=private-code');
+    expect(await queue.countDocuments({ state: 'accepted' })).toBe(1);
+    const history = '/dashboard/api/hourglass-sand-sort/mail-history';
+    await request(app).get(history).expect(401);
+    const report = await request(app)
+      .get(history)
+      .set('Authorization', 'Bearer ' + 'x'.repeat(40))
+      .expect(200);
+    expect(report.body.history[0].state).toBe('accepted');
+    expect(report.text).not.toMatch(/uid|addressHash|@|private-code/);
+    await mailClient('changed').post(path).expect(202);
+    await deliverVerification();
+    expect(await queue.countDocuments({ state: 'skipped' })).toBe(1);
+    calls
+      .mockResolvedValueOnce(new Response('', { status: 429 }))
+      .mockResolvedValueOnce(Response.json({ id: 'retry' }));
+    await mailClient('retry').post(path).expect(202);
+    await deliverVerification();
+    expect(await queue.countDocuments({ state: 'queued' })).toBe(1);
+    await queue.updateOne({ uid: 'retry' }, { $set: { due: new Date(0) } });
+    await deliverVerification();
+    expect(await queue.countDocuments({ state: 'accepted', attempts: 2 })).toBe(1);
+    calls.mockRejectedValueOnce(new Error('timeout'));
+    await mailClient('unknown').post(path).expect(202);
+    await deliverVerification();
+    expect(await queue.countDocuments({ state: 'uncertain' })).toBe(1);
+    expect(await deliverVerification()).toBe(false);
+  } finally {
+    vi.unstubAllGlobals();
+    vi.stubEnv('HOURGLASS_BRANDED_VERIFICATION', 'false');
+  }
 });

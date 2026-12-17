@@ -13,7 +13,7 @@ export function firebase() {
     initializeApp({ projectId }, 'hourglass-sand-sort')
   );
 }
-export async function verify(req: Request) {
+async function tokenIdentity(req: Request) {
   const app = firebase(),
     token = /^Bearer ([\w.-]{1,8192})$/i.exec(req.get('authorization') ?? '')?.[1];
   check(token, 401, 'HOURGLASS_SIGN_IN_REQUIRED');
@@ -38,17 +38,41 @@ export async function verify(req: Request) {
     identity.aud === app.options.projectId &&
       identity.iss === 'https://securetoken.google.com/' + identity.aud &&
       identity.exp > Date.now() / 1000 &&
-      providers.includes(provider) &&
-      (provider !== 'password' || identity.email_verified),
+      providers.includes(provider),
     401,
     'HOURGLASS_VERIFIED_SIGN_IN_REQUIRED',
   );
   return { identity, digest: hash(token) };
 }
+export async function verify(req: Request) {
+  const result = await tokenIdentity(req);
+  check(
+    result.identity.firebase.sign_in_provider !== 'password' || result.identity.email_verified,
+    401,
+    'HOURGLASS_VERIFIED_SIGN_IN_REQUIRED',
+  );
+  return result;
+}
+export async function verificationIdentity(req: Request) {
+  const { identity, digest } = await tokenIdentity(req);
+  check(
+    identity.firebase.sign_in_provider === 'password' &&
+      identity.email_verified === false &&
+      identity.email,
+    403,
+    'VERIFICATION_NOT_REQUIRED',
+  );
+  check(
+    !(await rows(await database(), 'revoked').findOne({ _id: digest })),
+    401,
+    'SESSION_REVOKED',
+  );
+  return { uid: identity.uid, email: identity.email };
+}
 class FirebaseStrategy extends Strategy {
   override authenticate(req: Request) {
     void verify(req).then(
-      (result) => this.success(result),
+      (result) => this.success({ ...result, _id: result.identity.uid }),
       (e) => this.error(e),
     );
   }
@@ -127,12 +151,14 @@ export async function remove(identity: DecodedIdToken) {
   if (process.env.HOURGLASS_FIRESTORE_MODE === 'import')
     await getFirestore(firebase()).collection('hourglassPlayers').doc(uid).delete();
   await atomic(db, async (session) => {
+    await rows(db, 'mailLimits').deleteOne({ _id: 'account:' + uid }, { session });
     for (const n of [
       'levelResults',
       'transactions',
       'inbox',
       'devices',
       'analyticsEvents',
+      'verificationMail',
       'attempts',
       'operations',
       'leaderboardSnapshots',

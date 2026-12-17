@@ -1518,7 +1518,7 @@
                 "eventId": "event_1",
                 "name": "level_start",
                 "sessionId": "session_1",
-                "timestamp": "2026-12-15T23:05:51.428Z",
+                "timestamp": "2026-12-17T01:38:34.436Z",
                 "platform": "ios",
                 "version": "1.0.0",
                 "level": 1,
@@ -2387,7 +2387,7 @@
                     "eventId": "event_1",
                     "name": "level_start",
                     "sessionId": "session_1",
-                    "timestamp": "2026-12-15T23:05:51.428Z",
+                    "timestamp": "2026-12-17T01:38:34.436Z",
                     "platform": "ios",
                     "version": "1.0.0",
                     "level": 1,
@@ -2399,6 +2399,25 @@
                 ]
               }
             }
+          }
+        }
+      }
+    },
+    "/auth/verification": {
+      "post": {
+        "summary": "Queue verification for the unverified Firebase password account",
+        "parameters": [],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "Error with code and requestId"
           }
         }
       }

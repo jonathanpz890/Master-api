@@ -183,7 +183,7 @@ export const addOrderController = async (req: Request, res: Response): Promise<v
       totalWithVat,
       thingiverseUrl: thingiverseUrl || '',
       thingiverseName: thingiverseName || '',
-    } as any);
+    } as any, req.acceptsLanguages?.('en', 'he') === 'he' ? 'he' : 'en');
     await Promise.all(authoritativeModels.map((model: any) => deleteSliceJob(model.fileKey)));
     res.status(201).json({ success: true, data: newOrder });
   } catch (error: any) {
