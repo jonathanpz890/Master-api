@@ -5,6 +5,8 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server-core';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import request from 'supertest';
+import express from 'express';
+import { createHourglassRouter } from './router.js';
 import { createApp } from '../../app.js';
 import { users, rows, database, fresh, hash } from './model.js';
 import { stats } from './analytics.js';
@@ -130,7 +132,7 @@ test('stable ties and blocks', async () => {
     ['cc', 'aa', 'bb'].map((publicId) => ({
       ...fresh(publicId),
       publicId: publicId.repeat(12),
-      stars: 10,
+      best: Array(1000).fill(0).fill(1, 0, 12),
       achieved: new Date(1700000000000),
     })),
   );
@@ -520,4 +522,37 @@ test('verification opt-in, duplicate suppression, send-only Gmail transport and 
     vi.unstubAllGlobals();
     vi.stubEnv('HOURGLASS_BRANDED_VERIFICATION', 'false');
   }
+});
+
+test('campaign rank includes migrated players and sorts by level before stars across pages', async () => {
+  const db = await database();
+  // Isolate the router's per-IP budget from the rest of this suite.
+  const board = express().use(express.json(), createHourglassRouter());
+  const me = {
+    get: (path: string) => request(board).get(path).set('Authorization', 'Bearer rank-test'),
+  };
+  await request(board).get('/leaderboard').expect(401);
+  await me.get('/leaderboard?limit=101').expect(400);
+  const id = (await me.get('/auth/session').expect(200)).body.publicId;
+  const best = (n: number, v: number) => Array(1000).fill(0).fill(v, 0, n);
+  await users(db).updateOne({ publicId: id }, { $set: { best: best(13, 1), stars: 0 } });
+  await users(db).insertMany([
+    { ...fresh('higher-stars'), best: best(13, 2) },
+    { ...fresh('lower-level'), best: best(12, 3) },
+    { ...fresh('below-cutoff'), best: best(11, 3), stars: 33 },
+    { ...fresh('excluded'), best: best(20, 3), eligible: false },
+  ]);
+  expect((await me.get('/leaderboard/weekly').expect(200)).body.currentPlayer).toBeNull();
+  const page = (await me.get('/leaderboard?limit=1').expect(200)).body;
+  await me.get('/leaderboard/friends?cursor=' + page.nextCursor).expect(400);
+  await me.get('/leaderboard/weekly?cursor=' + page.nextCursor).expect(400);
+  await me.get('/leaderboard?cursor=invalid').expect(400);
+  expect(page.players[0]).toMatchObject({ level: 14, stars: 26, rank: 1 });
+  expect(page.currentPlayer).toMatchObject({ publicId: id, level: 14, stars: 13, rank: 2 });
+  const next = (await me.get('/leaderboard?limit=2&cursor=' + page.nextCursor).expect(200)).body;
+  expect(next.players[0]).toMatchObject({ isCurrentPlayer: true, rank: 2 });
+  expect(next.players[1]).toMatchObject({ level: 13, stars: 36, rank: 3 });
+  expect((await me.get('/leaderboard/friends').expect(200)).body.players).toMatchObject([
+    { publicId: id },
+  ]);
 });
