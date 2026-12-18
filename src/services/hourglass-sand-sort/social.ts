@@ -102,12 +102,12 @@ export async function board(db: Db, p: Player, kind: string, input: unknown) {
       week: z.coerce.number().int().optional(),
     })
     .parse(input);
-  const filter: Filter<Player> = { active: true, eligible: true, stars: { $gt: 0 } };
+  const filter: Filter<Player> = { active: true, eligible: true, 'best.11': { $gt: 0 } };
   if (kind === 'friends') filter._id = { $in: [p._id, ...(await friends(db, p, 'accepted'))] };
   const weekly = ['weekly', 'history'].includes(kind),
     w = kind === 'history' ? (start ?? week() - 7) : week();
   check(!weekly || (w <= week() && (w + 3) % 7 === 0), 400, 'INVALID_WEEK');
-  const scope = hash(JSON.stringify([kind, p.publicId, weekly ? w : 0]));
+  const scope = hash(JSON.stringify([kind, p.publicId, weekly ? w : 'campaign-v2']));
   const pipeline = weekly
     ? [
         { $match: { week: w } },
@@ -116,49 +116,95 @@ export async function board(db: Db, p: Player, kind: string, input: unknown) {
         { $match: { 'person.active': true, 'person.eligible': true } },
         { $set: { displayName: '$person.displayName', avatarId: '$person.avatarId' } },
       ]
-    : [{ $match: filter }];
+    : [
+        { $match: filter },
+        // Use the same saved campaign as the game, including migrated progress.
+        // A cleared level unlocks the following one, capped at level 1000.
+        {
+          $project: {
+            publicId: 1,
+            displayName: 1,
+            avatarId: 1,
+            achieved: 1,
+            stars: { $sum: '$best' },
+            level: {
+              $min: [
+                1000,
+                {
+                  $add: [
+                    2,
+                    {
+                      $max: {
+                        $filter: {
+                          input: { $range: [0, { $size: '$best' }] },
+                          as: 'i',
+                          cond: { $gt: [{ $arrayElemAt: ['$best', '$$i'] }, 0] },
+                        },
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+        { $match: { level: { $gt: 12 } } },
+      ];
   const source = weekly ? rows(db, 'leaderboardSnapshots') : users(db);
   const query = (extra: object[]) => source.aggregate([...pipeline, ...extra]).toArray();
   const own = (await query([{ $match: { publicId: p.publicId } }]))[0];
-  const ahead = (s: number, t: Date, id: string) => ({
-    $or: [
-      { stars: { $gt: s } },
-      { stars: s, achieved: { $lt: t } },
-      { stars: s, achieved: t, publicId: { $lt: id } },
-    ],
-  });
+  // Rank counts and cursor pages must use exactly the same tie breakers.
+  function relative(
+    level: number,
+    stars: number,
+    achieved: Date,
+    publicId: string,
+    before: boolean,
+  ) {
+    const higher = before ? '$gt' : '$lt';
+    const earlier = before ? '$lt' : '$gt';
+    const same = weekly ? {} : { level };
+    return {
+      $or: [
+        ...(weekly ? [] : [{ level: { [higher]: level } }]),
+        { ...same, stars: { [higher]: stars } },
+        { ...same, stars, achieved: { [earlier]: achieved } },
+        { ...same, stars, achieved, publicId: { [earlier]: publicId } },
+      ],
+    };
+  }
   const count = async (match: object) =>
     Number((await query([{ $match: match }, { $count: 'n' }]))[0]?.n ?? 0);
   const totalPlayers = await count({});
-  const rank = own ? 1 + (await count(ahead(own.stars, own.achieved, p.publicId))) : 0;
+  const rank = own
+    ? 1 + (await count(relative(own.level, own.stars, own.achieved, p.publicId, true)))
+    : 0;
   const currentPlayer = own
-    ? { ...visible(p), stars: own.stars, rank, isCurrentPlayer: true }
+    ? {
+        ...visible(p),
+        ...(weekly ? {} : { level: own.level }),
+        stars: own.stars,
+        rank,
+        isCurrentPlayer: true,
+      }
     : null;
   let offset = kind === 'around-me' ? Math.max(0, rank - 1 - Math.floor(limit / 2)) : 0;
   const stages: object[] = [];
   if (cursor) {
     const str = Buffer.from(cursor, 'base64url').toString();
-    check(
-      z
-        .string()
-        .regex(/^[\da-f]{64}:\d{1,4}:\d{13}:[\da-f]{24}$/)
-        .safeParse(str).success,
-      400,
-      'INVALID_CURSOR',
-    );
-    const [tag, s, t, id] = str.split(':') as [string, string, string, string];
+    const format = weekly
+      ? /^[\da-f]{64}:\d{1,4}:\d{13}:[\da-f]{24}$/
+      : /^[\da-f]{64}:\d{1,4}:\d{1,4}:\d{13}:[\da-f]{24}$/;
+    check(format.test(str), 400, 'INVALID_CURSOR');
+    const parts = str.split(':');
+    if (weekly) parts.splice(1, 0, '0');
+    const [tag, level, s, t, id] = parts as [string, string, string, string, string];
     check(tag === scope, 400, 'INVALID_CURSOR');
-    const after = {
-      $or: [
-        { stars: { $lt: +s } },
-        { stars: +s, achieved: { $gt: new Date(+t) } },
-        { stars: +s, achieved: new Date(+t), publicId: { $gt: id } },
-      ],
-    };
+    const after = relative(+level, +s, new Date(+t), id, false);
     offset = totalPlayers - (await count(after));
     stages.push({ $match: after });
   }
-  stages.push({ $sort: ranking });
+  stages.push({ $sort: weekly ? ranking : { level: -1, ...ranking } });
   if (!cursor && offset) stages.push({ $skip: offset });
   const list =
     kind === 'me'
@@ -166,18 +212,23 @@ export async function board(db: Db, p: Player, kind: string, input: unknown) {
       : await query([
           ...stages,
           { $limit: limit + 1 },
-          { $project: { publicId: 1, displayName: 1, avatarId: 1, stars: 1, achieved: 1 } },
+          {
+            $project: { publicId: 1, displayName: 1, avatarId: 1, level: 1, stars: 1, achieved: 1 },
+          },
         ]);
   const hasMore = list.length > limit,
     last = list[limit - 1];
-  const players = list.slice(0, limit).map(({ publicId, displayName, avatarId, stars }, i) => ({
-    publicId,
-    displayName,
-    avatarId,
-    stars,
-    rank: offset + i + 1,
-    isCurrentPlayer: p.publicId === publicId,
-  }));
+  const players = list
+    .slice(0, limit)
+    .map(({ publicId, displayName, avatarId, level, stars }, i) => ({
+      publicId,
+      displayName,
+      avatarId,
+      stars,
+      ...(weekly ? {} : { level }),
+      rank: offset + i + 1,
+      isCurrentPlayer: p.publicId === publicId,
+    }));
   return {
     players,
     currentPlayer,
@@ -185,9 +236,15 @@ export async function board(db: Db, p: Player, kind: string, input: unknown) {
     hasMore,
     nextCursor:
       hasMore && last
-        ? Buffer.from([scope, last.stars, +last.achieved, last.publicId].join(':')).toString(
-            'base64url',
-          )
+        ? Buffer.from(
+            [
+              scope,
+              ...(weekly ? [] : [last.level]),
+              last.stars,
+              +last.achieved,
+              last.publicId,
+            ].join(':'),
+          ).toString('base64url')
         : null,
   };
 }
