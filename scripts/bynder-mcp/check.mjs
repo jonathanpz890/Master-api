@@ -66,20 +66,25 @@ export async function check(store, run, hosted) {
       code_challenge_method: 'S256',
       code_challenge: digest(code_verifier).toString('base64url'),
     });
-    const html = await (
-      await fetch(oauth.authorization_endpoint + '?' + authorize, { redirect: 'manual' })
-    ).text();
+    const consent = await fetch(oauth.authorization_endpoint + '?' + authorize, { redirect: 'manual' });
+    assert.equal(consent.headers.get('referrer-policy'), 'strict-origin');
+    const html = await consent.text();
     const requestId = html.match(/name="requestId" value="([^"]+)"/)?.[1];
     assert.ok(requestId, 'authorization prompt');
-    const post = (path, data, cookie) =>
+    const post = (path, data, cookie, source = origin) =>
       fetch(origin + path, {
         method: 'POST',
-        headers: { origin, ...(cookie ? { cookie } : {}) },
+        headers: { origin: source, ...(cookie ? { cookie } : {}) },
         body: new URLSearchParams(data),
         redirect: 'manual',
       });
     const approve = '/api/v1/bynder/mcp/approve';
     assert.equal((await post(approve, { requestId, code: 'wrong' })).status, 403);
+    for (const source of ['null', 'https://other.example']) {
+      const blocked = await post(approve, { requestId, code: pairing }, hosted?.cookie, source);
+      assert.equal(blocked.status, 403);
+      assert.match(await blocked.text(), /verify the approval page/);
+    }
     const approval = await post(approve, { requestId, code: pairing }, hosted?.cookie);
     assert.equal(approval.status, 303);
     const url = new URL(approval.headers.get('location'));
