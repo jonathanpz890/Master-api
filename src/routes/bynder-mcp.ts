@@ -17,6 +17,7 @@ export function mountBynderMcp(app: Express): void {
     '/api/v1/bynder/mcp/oauth/token',
     '/api/v1/bynder/mcp/oauth/revoke',
     '/api/v1/bynder/mcp/approve',
+    '/api/v1/bynder/mcp/resume',
     '/.well-known/oauth-authorization-server/api/v1/bynder/mcp/oauth',
     '/.well-known/oauth-protected-resource/api/v1/bynder/mcp',
   ]);
