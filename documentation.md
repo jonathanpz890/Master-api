@@ -120,3 +120,21 @@ Use the Cloud Slicer dashboard to configure a printer and material profiles. The
 When enabled, matching models are sent to api.cloudslicer3d.com as model.stl, in mm, with explicit infill, layer height and orientation preserved. Bambu Studio provides grams and seconds. Blueprint owns all pricing, upload retention and job IDs. The API requests deletion of the provider file and G-code after polling, including failures when a file ID is known. Provider quote metadata remains. Interrupted uploads or cleanup failures can retain files until provider expiry. Confirm customer data disclosures before enabling. The 75 second provider budget shares the 150 second worker deadline. Missing profiles, rejected jobs, quota failures and timeouts fall back to Cloud Run. Repeated successful measurements are cached in memory by file hash, settings and profile IDs for one hour (256 entries per process). Restart after in-place profile edits. Test with npm run check and compare actual provider results before release.
 
 Blueprint quotes require a completed slice or a cached matching slice. The server uses grams and duration with the existing selling rates and locks the unit price for 30 minutes.
+
+## Bynder MCP
+
+The gateway serves Streamable HTTP at the public API origin plus /api/v1/bynder/mcp. The build includes src/services/bynder/mcp in dist. No tunnel, separate process or owner ID is required in production. The gateway uses the HTTPS origin of BYNDER_SERVER_URL by default. BYNDER_MCP_ORIGIN can override it and must use the same host as the Bynder login session. BYNDER_MCP_ENABLED=false disables the gateway integration.
+
+Use the existing production database and session secret. Forward the original Host and expose /api/v1/bynder/mcp, its /oauth subroutes, /.well-known/oauth-authorization-server/api/v1/bynder/mcp/oauth, /.well-known/oauth-protected-resource/api/v1/bynder/mcp and /api/v1/bynder/mcp/approve over HTTPS. Check discovery and expect HTTP 401 on /api/v1/bynder/mcp without credentials. Configure a private ChatGPT plugin with OAuth dynamic registration and scope bynder. Sign in to Bynder in the same browser before approving. The signed Bynder session determines the account. No ChatGPT pairing code or local machine is needed.
+
+MongoDB collection bynder_mcp_oauth uses a TTL index and origin-specific hashed lookup keys. The DB user must be able to create the index. Access tokens last one hour. Refresh tokens rotate with a 30-day inactivity limit. Requests and codes are consumed atomically. Each authenticated tool call rechecks that the account exists. The tools search owned projects, find/read/create/append notes, find plans, create life plans and add trip tasks. Check records before retrying interrupted writes.
+
+### Local development
+
+Use npm ci including dev dependencies. npm run mcp:test exercises discovery, session consent, restart, token rotation and a write against disposable MongoDB. npm run mcp:smoke creates a temporary note in the configured database and checks retrieval, isolation and appending before cleanup.
+
+For local-only testing npm run mcp starts loopback port 43871 (BYNDER_MCP_PORT). The standalone script uses BYNDER_MONGO_URI and BYNDER_MCP_OWNER_ID or data/bynder-mcp/owner, plus a 10-minute code from npm run mcp:connect. Never share the code. Its grants are in memory. npm run mcp:share is an optional temporary cloudflared test tunnel only. Disconnect test plugins before stopping the tunnel.
+
+The authenticated GET /api/v1/bynder/mcp/connection returns the endpoint, ChatGPT destination and active grant status for the current user. BYNDER_CHATGPT_PLUGIN_URL optionally points Settings to a verified ChatGPT plugin page. Without it Settings opens the ChatGPT plugin directory for custom MCP setup. Never configure a plugin pointing at a retired test tunnel.
+
+Development and test environments also mount /api/v1/bynder/mcp on configured loopback HTTP origins. Settings reports local mode separately from remote grants. Production rejects loopback and plain HTTP.

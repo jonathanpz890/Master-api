@@ -1,4 +1,5 @@
 import express from 'express';
+import { connectionStatus } from '../mcp/connection.js';
 import authRouter from './auth.js';
 import templatesRouter from './templates.js';
 import listsRouter from './lists.js';
@@ -27,6 +28,7 @@ const router = express.Router();
 router.use('/auth', authRouter);
 
 // Protected routes — all require authentication
+router.get('/mcp/connection', ensureAuth, connectionStatus);
 router.get('/dashboard', ensureAuth, getDashboard);
 router.use('/template', ensureAuth, templatesRouter);
 router.use('/list', ensureAuth, listsRouter);

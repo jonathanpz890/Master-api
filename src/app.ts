@@ -1,3 +1,4 @@
+import { mountBynderMcp } from './routes/bynder-mcp.js';
 import compression from 'compression';
 import cors from 'cors';
 import express from 'express';
@@ -123,8 +124,9 @@ export const createApp = ({
   app.disable('x-powered-by');
   app.set('trust proxy', env.TRUST_PROXY);
   app.use(requestContext);
-  app.use(requestLogger);
   app.use(helmet());
+  mountBynderMcp(app);
+  app.use(requestLogger);
   const admin = dashboard(getReadiness, env.NODE_ENV === 'production' ? 100 : 10000);
   const corsPolicy = cors({
     // Bynder uses Passport sessions stored in an httpOnly cookie.

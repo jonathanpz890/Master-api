@@ -1,6 +1,6 @@
 import { Plan as PlanModel } from '../db/models/Plan.model.js';
 
-const calculateProgress = (plan: any) => {
+export const calculateProgress = (plan: any) => {
   const planObj = typeof plan.toObject === 'function' ? plan.toObject() : plan;
   const items = planObj.items || [];
   const type = planObj.type;
