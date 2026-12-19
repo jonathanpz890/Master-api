@@ -90,7 +90,8 @@ export function protect(app, origin, verifyPairing, storage = cache, hosted = fa
         .set({
           'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
           'Cache-Control': 'no-store',
-          'Referrer-Policy': 'no-referrer',
+          // A no-referrer form POST can send Origin: null, breaking same-origin consent.
+          'Referrer-Policy': 'strict-origin',
         })
         .send(
           `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connect Bynder</title><main><h1>Connect Bynder to ChatGPT</h1><p>Allow ChatGPT to read projects, notes and plans, create and append notes, and create plans and tasks. Only continue if you started this connection in ChatGPT.</p>${hosted ? '<p>Use your signed-in Bynder account</p><form method="post" action="/api/v1/bynder/mcp/approve">' : `<p>Run <code>npm run mcp:connect</code> in microserver-api. Enter the one-time code here. Never paste it into chat.</p><form method="post" action="/api/v1/bynder/mcp/approve">`}<input type="hidden" name="requestId" value="${nonce}">${hosted ? '' : `<label>Pairing code <input required type="password" name="code" autocomplete="one-time-code"></label>`} <button>Allow access / אישור גישה</button></form><hr><section lang="he" dir="rtl"><h2>חיבור Bynder ל־ChatGPT</h2><p>האישור מאפשר לקרוא פרויקטים, פתקים ותוכניות, ליצור פתקים, תוכניות ומשימות ולהוסיף תוכן לפתקים. יש לאשר רק אם התחלת את החיבור בעצמך.</p></section></main></html>`,
@@ -126,8 +127,18 @@ export function protect(app, origin, verifyPairing, storage = cache, hosted = fa
   app.post('/api/v1/bynder/mcp/approve', rateLimit({ windowMs: 60000, limit: 10 }), async (req, res) => {
     const { requestId, code } = req.body || {};
     const request = typeof requestId === 'string' && (await requests.get(requestId));
-    if (!request || req.headers.origin !== origin || (!hosted && typeof code !== 'string'))
-      return res.status(403).send('Invalid or expired pairing. Go back and try again.');
+    if (req.headers.origin !== origin)
+      return res
+        .status(403)
+        .send(
+          'Could not verify the approval page. Restart from ChatGPT / לא ניתן לאמת את הדף. יש להתחיל מחדש ב־ChatGPT',
+        );
+    if (!request || (!hosted && typeof code !== 'string'))
+      return res
+        .status(403)
+        .send(
+          'This request expired or was already used. Reconnect in ChatGPT / הבקשה פגה או כבר נוצלה. יש להתחבר מחדש ב־ChatGPT',
+        );
     const owner = await verifyPairing(code, req);
     if (!owner)
       return res
