@@ -32,7 +32,10 @@ function tools(store) {
             return {
               isError: true,
               content: [
-                { type: 'text', text: 'Record unavailable or changed. Search again before editing.' },
+                {
+                  type: 'text',
+                  text: 'Record unavailable or changed. Search again before editing.',
+                },
               ],
             };
           return {
@@ -113,7 +116,15 @@ export function application(origin, store, verify, storage, session) {
     next();
   });
   app.get('/health', (_, res) => res.json({ ok: true }));
-  if (session) app.use('/api/v1/bynder/mcp/approve', session);
+  if (session)
+    app.use(
+      [
+        '/api/v1/bynder/mcp/approve',
+        '/api/v1/bynder/mcp/oauth/authorize',
+        '/api/v1/bynder/mcp/resume',
+      ],
+      session,
+    );
   const authenticate = protect(app, origin, verify, storage, Boolean(session));
   app.all('/api/v1/bynder/mcp', rateLimit({ windowMs: 60000, limit: 180 }), authenticate);
   app.post('/api/v1/bynder/mcp', express.json({ limit: '96kb' }), async (req, res) => {

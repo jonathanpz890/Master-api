@@ -59,6 +59,32 @@ test('hosted consent requires a Bynder session and retains the correct account a
     });
     const login = await request(app).get('/api/v1/bynder/test');
     const cookie = login.headers['set-cookie'][0].split(';')[0];
+    const passport = (await import('passport')).default;
+    const auth = (await import('../../src/services/bynder/routes/auth.ts')).default;
+    app.use(passport.initialize());
+    app.use('/api/v1/bynder/auth', auth);
+    app.get('/api/v1/bynder/start', (req, res) => {
+      req.session.mcpLogin = { state: 'bynder-mcp.' + random(), requestId: 'pending', expires: Date.now() + 60000 };
+      res.sendStatus(200);
+    });
+    const browser = request.agent(app);
+    await browser.get('/api/v1/bynder/start').expect(200);
+    const start = await browser.get('/api/v1/bynder/auth/mcp-google').expect(302);
+    const google = new URL(start.headers.location);
+    assert.equal(google.hostname, 'accounts.google.com');
+    const state = google.searchParams.get('state');
+    assert.match(state, /^bynder-mcp[.]/);
+    const callback = '/api/v1/bynder/auth/google/callback?code=test&state=' + state;
+    await request(app).get(callback).expect(403);
+    await browser.get(callback + 'invalid').expect(403);
+    const original = passport.authenticate;
+    try {
+      passport.authenticate = (_, done) => () => done(null, { id: String(owner), googleId: 'test' });
+      await browser.get(callback).expect(303).expect('Location', '/api/v1/bynder/mcp/resume');
+      await browser.get(callback).expect(403);
+    } finally {
+      passport.authenticate = original;
+    }
     const { connectionStatus } = await import('../../src/services/bynder/mcp/connection.js');
     const status = async (id) => {
       const api = express();

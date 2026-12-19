@@ -66,7 +66,17 @@ export async function check(store, run, hosted) {
       code_challenge_method: 'S256',
       code_challenge: digest(code_verifier).toString('base64url'),
     });
-    const consent = await fetch(oauth.authorization_endpoint + '?' + authorize, { redirect: 'manual' });
+    const authorizationUrl = oauth.authorization_endpoint + '?' + authorize;
+    const checkLogin = (response) => {
+      assert.equal(response.status, 303);
+      assert.equal(response.headers.get('location'), '/api/v1/bynder/auth/mcp-google');
+      assert.match(response.headers.get('set-cookie'), /bynder.sid=/);
+    };
+    if (hosted) checkLogin(await fetch(authorizationUrl, { redirect: 'manual' }));
+    const consent = await fetch(authorizationUrl, {
+      redirect: 'manual',
+      headers: hosted ? { cookie: hosted.cookie } : {},
+    });
     assert.equal(consent.headers.get('referrer-policy'), 'strict-origin');
     const html = await consent.text();
     const requestId = html.match(/name="requestId" value="([^"]+)"/)?.[1];
@@ -79,7 +89,9 @@ export async function check(store, run, hosted) {
         redirect: 'manual',
       });
     const approve = '/api/v1/bynder/mcp/approve';
-    assert.equal((await post(approve, { requestId, code: 'wrong' })).status, 403);
+    const missing = await post(approve, { requestId, code: 'wrong' });
+    if (hosted) checkLogin(missing);
+    else assert.equal(missing.status, 403);
     for (const source of ['null', 'https://other.example']) {
       const blocked = await post(approve, { requestId, code: pairing }, hosted?.cookie, source);
       assert.equal(blocked.status, 403);

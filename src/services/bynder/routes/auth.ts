@@ -167,6 +167,47 @@ authRouter.post('/token-login', async (req: any, res: any) => {
   }
 });
 
+declare module 'express-session' {
+  interface SessionData {
+    mcpLogin?: { requestId: string; state: string; expires: number };
+    mcpConsent?: string;
+  }
+}
+
+const reconnect = 'Reconnect in ChatGPT / יש להתחבר מחדש ב־ChatGPT';
+authRouter.get('/mcp-google', (req, res, next) => {
+  const pending = req.session.mcpLogin;
+  if (!pending || pending.expires <= Date.now()) return res.status(403).send(reconnect);
+  return passport.authenticate('google', {
+    scope: ['profile', 'email'],
+    prompt: 'select_account',
+    state: pending.state,
+  })(req, res, next);
+});
+
+// Keep MCP separate from ordinary web and mobile token redirects.
+authRouter.get('/google/callback', (req, res, next) => {
+  const state = req.query.state;
+  if (typeof state !== 'string' || !state.startsWith('bynder-mcp.')) return next();
+  const pending = req.session.mcpLogin;
+  if (!pending || pending.state !== state || pending.expires <= Date.now())
+    return res.status(403).send(reconnect);
+  delete req.session.mcpLogin;
+  if (!req.query.code || req.query.error) return res.status(400).send(reconnect);
+  return passport.authenticate('google', (error: unknown, user: Express.User | false) => {
+    if (error || !user) return res.status(401).send(reconnect);
+    req.logIn(user, (err) => {
+      if (err) return next(err);
+      // Passport regenerates the session on login. Carry only the consent reference.
+      req.session.mcpConsent = pending.requestId;
+      req.session.save((saveError) => {
+        if (saveError) return next(saveError);
+        res.redirect(303, '/api/v1/bynder/mcp/resume');
+      });
+    });
+  })(req, res, next);
+});
+
 authRouter.get('/google', (req, res, next) => {
   const state = req.query.redirect_uri
     ? Buffer.from(JSON.stringify({ redirect_uri: req.query.redirect_uri })).toString('base64')

@@ -61,7 +61,13 @@ export function protect(app, origin, verifyPairing, storage = cache, hosted = fa
     );
     await clients.extend?.(clientId, 2592000 + 3600);
     await refresh.set(next, { clientId, owner }, 2592000);
-    return { access_token: token, token_type: 'Bearer', expires_in: 3600, refresh_token: next, scope };
+    return {
+      access_token: token,
+      token_type: 'Bearer',
+      expires_in: 3600,
+      refresh_token: next,
+      scope,
+    };
   }
   async function grant(client, code) {
     const data = await codes.get(code);
@@ -74,7 +80,10 @@ export function protect(app, origin, verifyPairing, storage = cache, hosted = fa
         return clients.get(id);
       },
       async registerClient(client) {
-        if (!client.redirect_uris.length || !client.redirect_uris.every((url) => callback.test(url)))
+        if (
+          !client.redirect_uris.length ||
+          !client.redirect_uris.every((url) => callback.test(url))
+        )
           throw new InvalidClientMetadataError();
         await clients.set(client.client_id, client, 2592000);
         return client;
@@ -86,16 +95,8 @@ export function protect(app, origin, verifyPairing, storage = cache, hosted = fa
         throw new InvalidGrantError();
       const nonce = random();
       await requests.set(nonce, { ...params, clientId: client.client_id }, 600);
-      res
-        .set({
-          'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
-          'Cache-Control': 'no-store',
-          // A no-referrer form POST can send Origin: null, breaking same-origin consent.
-          'Referrer-Policy': 'strict-origin',
-        })
-        .send(
-          `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connect Bynder</title><main><h1>Connect Bynder to ChatGPT</h1><p>Allow ChatGPT to read projects, notes and plans, create and append notes, and create plans and tasks. Only continue if you started this connection in ChatGPT.</p>${hosted ? '<p>Use your signed-in Bynder account</p><form method="post" action="/api/v1/bynder/mcp/approve">' : `<p>Run <code>npm run mcp:connect</code> in microserver-api. Enter the one-time code here. Never paste it into chat.</p><form method="post" action="/api/v1/bynder/mcp/approve">`}<input type="hidden" name="requestId" value="${nonce}">${hosted ? '' : `<label>Pairing code <input required type="password" name="code" autocomplete="one-time-code"></label>`} <button>Allow access / אישור גישה</button></form><hr><section lang="he" dir="rtl"><h2>חיבור Bynder ל־ChatGPT</h2><p>האישור מאפשר לקרוא פרויקטים, פתקים ותוכניות, ליצור פתקים, תוכניות ומשימות ולהוסיף תוכן לפתקים. יש לאשר רק אם התחלת את החיבור בעצמך.</p></section></main></html>`,
-        );
+      if (hosted && !(await verifyPairing(undefined, res.req))) return login(res.req, res, nonce);
+      consent(res, nonce);
     },
     async challengeForAuthorizationCode(client, code) {
       return (await grant(client, code)).codeChallenge;
@@ -124,39 +125,65 @@ export function protect(app, origin, verifyPairing, storage = cache, hosted = fa
       if ((await access.get(token))?.clientId === client.client_id) await access.drop(token);
     },
   };
-  app.post('/api/v1/bynder/mcp/approve', rateLimit({ windowMs: 60000, limit: 10 }), async (req, res) => {
-    const { requestId, code } = req.body || {};
-    const request = typeof requestId === 'string' && (await requests.get(requestId));
-    if (req.headers.origin !== origin)
-      return res
-        .status(403)
-        .send(
-          'Could not verify the approval page. Restart from ChatGPT / לא ניתן לאמת את הדף. יש להתחיל מחדש ב־ChatGPT',
-        );
-    if (!request || (!hosted && typeof code !== 'string'))
-      return res
-        .status(403)
-        .send(
-          'This request expired or was already used. Reconnect in ChatGPT / הבקשה פגה או כבר נוצלה. יש להתחבר מחדש ב־ChatGPT',
-        );
-    const owner = await verifyPairing(code, req);
-    if (!owner)
-      return res
-        .status(403)
-        .send(
-          hosted
-            ? 'Sign in to Bynder in this browser and retry / יש להתחבר ל-Bynder בדפדפן זה ולנסות שוב'
-            : 'Invalid or expired pairing',
-        );
-    if (!(await requests.take(requestId))) return res.sendStatus(403);
-    request.owner = owner;
-    const result = random();
-    await codes.set(result, request, 90);
-    const url = new URL(request.redirectUri);
-    url.searchParams.set('code', result);
-    if (request.state) url.searchParams.set('state', request.state);
-    res.set('Cache-Control', 'no-store').redirect(303, url.href);
-  });
+  function login(req, res, requestId) {
+    req.session.mcpLogin = {
+      requestId,
+      state: 'bynder-mcp.' + random(),
+      expires: Date.now() + 600000,
+    };
+    res.set('Cache-Control', 'no-store').redirect(303, '/api/v1/bynder/auth/mcp-google');
+  }
+  function consent(res, nonce) {
+    res
+      .set({
+        'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+        'Cache-Control': 'no-store',
+        // A no-referrer form POST can send Origin: null, breaking same-origin consent.
+        'Referrer-Policy': 'strict-origin',
+      })
+      .send(
+        `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connect Bynder</title><main><h1>Connect Bynder to ChatGPT</h1><p>Allow ChatGPT to read projects, notes and plans, create and append notes, and create plans and tasks. Only continue if you started this connection in ChatGPT.</p>${hosted ? '<p>Use your signed-in Bynder account</p><form method="post" action="/api/v1/bynder/mcp/approve">' : `<p>Run <code>npm run mcp:connect</code> in microserver-api. Enter the one-time code here. Never paste it into chat.</p><form method="post" action="/api/v1/bynder/mcp/approve">`}<input type="hidden" name="requestId" value="${nonce}">${hosted ? '' : `<label>Pairing code <input required type="password" name="code" autocomplete="one-time-code"></label>`} <button>Allow access / אישור גישה</button></form><hr><section lang="he" dir="rtl"><h2>חיבור Bynder ל־ChatGPT</h2><p>האישור מאפשר לקרוא פרויקטים, פתקים ותוכניות, ליצור פתקים, תוכניות ומשימות ולהוסיף תוכן לפתקים. יש לאשר רק אם התחלת את החיבור בעצמך.</p></section></main></html>`,
+      );
+  }
+  if (hosted)
+    app.get('/api/v1/bynder/mcp/resume', async (req, res) => {
+      const nonce = req.session.mcpConsent;
+      delete req.session.mcpConsent;
+      if (!nonce || !(await requests.get(nonce)) || !(await verifyPairing(undefined, req)))
+        return res.status(403).send('Reconnect in ChatGPT / יש להתחבר מחדש ב־ChatGPT');
+      consent(res, nonce);
+    });
+  app.post(
+    '/api/v1/bynder/mcp/approve',
+    rateLimit({ windowMs: 60000, limit: 10 }),
+    async (req, res) => {
+      const { requestId, code } = req.body || {};
+      const request = typeof requestId === 'string' && (await requests.get(requestId));
+      if (req.headers.origin !== origin)
+        return res
+          .status(403)
+          .send(
+            'Could not verify the approval page. Restart from ChatGPT / לא ניתן לאמת את הדף. יש להתחיל מחדש ב־ChatGPT',
+          );
+      if (!request || (!hosted && typeof code !== 'string'))
+        return res
+          .status(403)
+          .send(
+            'This request expired or was already used. Reconnect in ChatGPT / הבקשה פגה או כבר נוצלה. יש להתחבר מחדש ב־ChatGPT',
+          );
+      const owner = await verifyPairing(code, req);
+      if (!owner && hosted) return login(req, res, requestId);
+      if (!owner) return res.status(403).send('Invalid or expired pairing');
+      if (!(await requests.take(requestId))) return res.sendStatus(403);
+      request.owner = owner;
+      const result = random();
+      await codes.set(result, request, 90);
+      const url = new URL(request.redirectUri);
+      url.searchParams.set('code', result);
+      if (request.state) url.searchParams.set('state', request.state);
+      res.set('Cache-Control', 'no-store').redirect(303, url.href);
+    },
+  );
   const issuer = new URL(resource.href + '/oauth');
   const metadataPath = '/.well-known/oauth-protected-resource' + resource.pathname;
   app.use(
