@@ -105,15 +105,7 @@ export const initializeBynder = (): Promise<void> => {
 
 export const isBynderConnected = (): boolean => mongoose.connection.readyState === 1;
 
-export const createBynderRouter = async (): Promise<Router> => {
-  await initializeBynder();
-  const router = express.Router();
-  const imagesDirectory =
-    process.env.BYNDER_IMAGES_DIR ?? path.resolve(process.cwd(), 'data/bynder/images');
-  fs.mkdirSync(imagesDirectory, { recursive: true });
-
-  router.use(express.json());
-  router.use(express.urlencoded({ extended: true }));
+export const createBynderSession = async () => {
   const session = (await import('express-session')).default;
   const sessionMiddleware = session({
     name: 'bynder.sid',
@@ -137,6 +129,19 @@ export const createBynderRouter = async (): Promise<Router> => {
       maxAge: 30 * 24 * 60 * 60 * 1000,
     },
   });
+  return sessionMiddleware;
+};
+
+export const createBynderRouter = async (): Promise<Router> => {
+  await initializeBynder();
+  const router = express.Router();
+  const imagesDirectory =
+    process.env.BYNDER_IMAGES_DIR ?? path.resolve(process.cwd(), 'data/bynder/images');
+  fs.mkdirSync(imagesDirectory, { recursive: true });
+
+  router.use(express.json());
+  router.use(express.urlencoded({ extended: true }));
+  const sessionMiddleware = await createBynderSession();
   router.use((request, response, next) => {
     const startedAt = performance.now();
     sessionMiddleware(request, response, (error) => {
